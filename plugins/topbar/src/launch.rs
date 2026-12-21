@@ -70,15 +70,15 @@ pub(super) unsafe fn start_menu(cx: i32) {
             continue; // switched off in Windows: the item would do nothing (#458)
         }
         let it = match *to {
-            "!restart" if update => fly::MItem::new(t!("Обновить и перезагрузить", "Update and restart")),
-            "!shutdown" if update => fly::MItem::new(t!("Обновить и выключить", "Update and shut down")),
+            "!restart" if update => fly::MItem::new(t!("Обновить и перезагрузить", "Update and restart", ja: "更新して再起動", zh: "更新并重启", tw: "更新並重新啟動", ko: "업데이트 후 다시 시작")),
+            "!shutdown" if update => fly::MItem::new(t!("Обновить и выключить", "Update and shut down", ja: "更新してシャットダウン", zh: "更新并关机", tw: "更新並關機", ko: "업데이트 후 종료")),
             _ => fly::MItem::new(winrust_common::tables::extra(en, t!(*ru, *en, ja: *ja, pt: *pt, zh: *zh))),
         };
         items.push(if i == WINX_TOOLS.len() { it.sep() } else { it });
         targets.push(*to);
         letters.push(k);
     }
-    let head = (null_mut(), "\u{E700}", t!("Пуск", "Start", ja: "開始", pt: "Iniciar", zh: "启动", es: "Iniciar", fr: "Démarrer", tr: "Başlat", tw: "啟動").to_string(), String::new());
+    let head = (null_mut(), "\u{E700}", t!("Пуск", "Start", ja: "開始", pt: "Iniciar", zh: "启动", es: "Iniciar", fr: "Démarrer", tr: "Başlat", tw: "啟動", ko: "시작").to_string(), String::new());
     fly::menu(cx, Some(head), items, move |i| {
         let Some(&to) = targets.get(i) else { return };
         let quiet = |c: &mut Command| { let _ = c.creation_flags(NO_WINDOW).spawn(); };

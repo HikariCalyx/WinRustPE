@@ -106,25 +106,25 @@ fn argb(c: u32, alpha: u8) -> u32 {
 
 fn top_item_meta(act: TopAction) -> (&'static str, &'static str) {
     match act {
-        TopAction::Mode(Mode::Region) => ("\u{E7A8}", t!("Область", "Region")),
-        TopAction::Mode(Mode::Window) => ("\u{E737}", t!("Окно", "Window")),
-        TopAction::Mode(Mode::Full) => ("\u{E740}", t!("Весь", "Full")),
+        TopAction::Mode(Mode::Region) => ("\u{E7A8}", t!("Область", "Region", ja: "領域", zh: "区域", tw: "區域", ko: "영역")),
+        TopAction::Mode(Mode::Window) => ("\u{E737}", t!("Окно", "Window", ja: "ウィンドウ", zh: "窗口", tw: "視窗", ko: "창")),
+        TopAction::Mode(Mode::Full) => ("\u{E740}", t!("Весь", "Full", ja: "全体", zh: "全屏", tw: "全螢幕", ko: "전체")),
         TopAction::Close => ("\u{E8BB}", ""),
     }
 }
 
 fn sel_item_meta(act: SelAction) -> (&'static str, &'static str) {
     match act {
-        SelAction::Tool(Tool::Pen) => ("\u{E76D}", t!("Перо", "Pen")),
-        SelAction::Tool(Tool::Rect) => ("\u{E739}", t!("Рамка", "Box")),
-        SelAction::Tool(Tool::Arrow) => ("\u{E72A}", t!("Стрелка", "Arrow")),
-        SelAction::Tool(Tool::Blur) => ("\u{E80A}", t!("Размыть", "Blur")),
+        SelAction::Tool(Tool::Pen) => ("\u{E76D}", t!("Перо", "Pen", ja: "ペン", zh: "画笔", tw: "畫筆", ko: "펜")),
+        SelAction::Tool(Tool::Rect) => ("\u{E739}", t!("Рамка", "Box", ja: "四角", zh: "方框", tw: "方框", ko: "상자")),
+        SelAction::Tool(Tool::Arrow) => ("\u{E72A}", t!("Стрелка", "Arrow", ja: "矢印", zh: "箭头", tw: "箭頭", ko: "화살표")),
+        SelAction::Tool(Tool::Blur) => ("\u{E80A}", t!("Размыть", "Blur", ja: "ぼかし", zh: "模糊", tw: "模糊", ko: "흐림")),
         SelAction::Undo => ("\u{E7A7}", ""),
-        SelAction::Pin => ("\u{E718}", t!("Закреп.", "Pin")),
-        SelAction::Edit => ("\u{E790}", t!("Изм.", "Edit")),
-        SelAction::Save => ("\u{E74E}", t!("Сохр.", "Save")),
-        SelAction::Text => ("\u{E8D2}", t!("Текст", "Text", ja: "テキスト", pt: "Texto", zh: "文字", es: "Texto", de: "Text", fr: "Texte", tr: "Metin", tw: "文字")),
-        SelAction::Copy => ("\u{E8C8}", t!("Копир.", "Copy")),
+        SelAction::Pin => ("\u{E718}", t!("Закреп.", "Pin", ja: "固定", zh: "固定", tw: "釘選", ko: "고정")),
+        SelAction::Edit => ("\u{E790}", t!("Изм.", "Edit", ja: "編集", zh: "编辑", tw: "編輯", ko: "편집")),
+        SelAction::Save => ("\u{E74E}", t!("Сохр.", "Save", ja: "保存", zh: "保存", tw: "儲存", ko: "저장")),
+        SelAction::Text => ("\u{E8D2}", t!("Текст", "Text", ja: "テキスト", pt: "Texto", zh: "文字", es: "Texto", de: "Text", fr: "Texte", tr: "Metin", tw: "文字", ko: "텍스트")),
+        SelAction::Copy => ("\u{E8C8}", t!("Копир.", "Copy", ja: "コピー", zh: "复制", tw: "複製", ko: "복사")),
         SelAction::Clear => ("\u{E8BB}", ""),
     }
 }

@@ -240,9 +240,9 @@ pub(crate) unsafe fn upload_notice(bar: HWND) {
     let msg = match result {
         Ok(link) => {
             hist::set_text(bar, &link);
-            tf!("Загружено, ссылка в буфере обмена:\n{link}", "Uploaded, the link is on the clipboard:\n{link}")
+            tf!("Загружено, ссылка в буфере обмена:\n{link}", "Uploaded, the link is on the clipboard:\n{link}", ja: "アップロードしました。リンクをクリップボードにコピーしました:\n{link}", zh: "已上传，链接已复制到剪贴板：\n{link}", tw: "已上傳，連結已複製到剪貼簿：\n{link}", ko: "업로드했습니다. 링크가 클립보드에 있습니다:\n{link}")
         }
-        Err(e) => tf!("Не удалось загрузить скриншот:\n{e}", "Could not upload the screenshot:\n{e}"),
+        Err(e) => tf!("Не удалось загрузить скриншот:\n{e}", "Could not upload the screenshot:\n{e}", ja: "スクリーンショットをアップロードできませんでした:\n{e}", zh: "无法上传截图：\n{e}", tw: "無法上傳螢幕擷取畫面：\n{e}", ko: "스크린샷을 업로드할 수 없습니다:\n{e}"),
     };
     say(bar, msg);
 }
@@ -256,9 +256,9 @@ pub(crate) unsafe fn clip_notice(bar: HWND) {
 fn saved_text(path: &str) -> String {
     let n = std::path::Path::new(path).file_name().unwrap_or_default().to_string_lossy();
     if n.is_empty() {
-        t!("Скриншот сделан", "Screenshot taken").to_string()
+        t!("Скриншот сделан", "Screenshot taken", ja: "スクリーンショットを撮影しました", zh: "已截图", tw: "已擷取螢幕畫面", ko: "스크린샷을 찍었습니다").to_string()
     } else {
-        tf!("Скриншот сохранён: {n}", "Screenshot saved: {n}", ja: "スクリーンショットを保存しました: {n}", pt: "Captura de tela salva: {n}", zh: "截图已保存：{n}", es: "Captura guardada: {n}", de: "Screenshot gespeichert: {n}", fr: "Capture d’écran enregistrée : {n}", tr: "Ekran görüntüsü kaydedildi: {n}", tw: "截圖已儲存：{n}")
+        tf!("Скриншот сохранён: {n}", "Screenshot saved: {n}", ja: "スクリーンショットを保存しました: {n}", pt: "Captura de tela salva: {n}", zh: "截图已保存：{n}", es: "Captura guardada: {n}", de: "Screenshot gespeichert: {n}", fr: "Capture d’écran enregistrée : {n}", tr: "Ekran görüntüsü kaydedildi: {n}", tw: "截圖已儲存：{n}", ko: "스크린샷 저장됨: {n}")
     }
 }
 
@@ -266,7 +266,7 @@ fn saved_text(path: &str) -> String {
 pub(crate) unsafe fn screenshot_notice(bar: HWND, window: bool) {
     match if window { window_shot() } else { screenshot() } {
         Some(path) => notice(bar, &path, saved_text(&path)),
-        None => say(bar, t!("Не удалось сделать скриншот", "Could not take a screenshot", ja: "スクリーンショットを撮影できませんでした", pt: "Não foi possível capturar a tela", zh: "无法截图", es: "No se pudo hacer la captura de pantalla", de: "Screenshot konnte nicht erstellt werden", fr: "Impossible de prendre une capture d’écran", tr: "Ekran görüntüsü alınamadı", tw: "無法擷取螢幕畫面").to_string()),
+        None => say(bar, t!("Не удалось сделать скриншот", "Could not take a screenshot", ja: "スクリーンショットを撮影できませんでした", pt: "Não foi possível capturar a tela", zh: "无法截图", es: "No se pudo hacer la captura de pantalla", de: "Screenshot konnte nicht erstellt werden", fr: "Impossible de prendre une capture d’écran", tr: "Ekran görüntüsü alınamadı", tw: "無法擷取螢幕畫面", ko: "스크린샷을 찍을 수 없습니다").to_string()),
     }
 }
 
@@ -351,7 +351,7 @@ pub(crate) fn notice_sel_path() -> Option<PathBuf> {
 /// and which of how many.
 pub(crate) fn notice_data() -> (String, String, String, usize, usize) {
     let title = t!("Скриншот сохранён", "Screenshot saved", ja: "スクリーンショットを保存しました", pt: "Captura de tela salva", zh: "截图已保存", es: "Captura guardada", de: "Screenshot gespeichert", fr: "Capture d’écran enregistrée", tr: "Ekran görüntüsü kaydedildi", tw: "截圖已儲存", ko: "스크린샷 저장됨").to_string();
-    let click = t!("Нажмите, чтобы изменить", "Click to edit").to_string();
+    let click = t!("Нажмите, чтобы изменить", "Click to edit", ja: "クリックして編集", zh: "点击编辑", tw: "按一下以編輯", ko: "클릭하여 편집").to_string();
     SHOTS.with_borrow(|s| {
         let n = s.len();
         let i = SEL.get().min(n.saturating_sub(1));

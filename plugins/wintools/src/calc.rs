@@ -244,12 +244,12 @@ fn bases(v: f64) -> String {
 type Units = &'static [(&'static str, f64)];
 fn categories() -> [(&'static str, Units); 6] {
     [
-        (t!("Длина", "Length"), &[("mm", 0.001), ("cm", 0.01), ("m", 1.0), ("km", 1000.0), ("in", 0.0254), ("ft", 0.3048), ("yd", 0.9144), ("mi", 1609.344)]),
-        (t!("Масса", "Mass"), &[("g", 0.001), ("kg", 1.0), ("t", 1000.0), ("oz", 0.028349523125), ("lb", 0.45359237)]),
-        (t!("Данные", "Data"), &[("bit", 0.125), ("B", 1.0), ("KB", 1024.0), ("MB", 1048576.0), ("GB", 1073741824.0), ("TB", 1099511627776.0)]),
-        (t!("Скорость", "Speed"), &[("m/s", 1.0), ("km/h", 1.0 / 3.6), ("mph", 0.44704), ("knot", 0.514444)]),
-        (t!("Площадь", "Area"), &[("cm²", 0.0001), ("m²", 1.0), ("ha", 10000.0), ("km²", 1e6), ("ft²", 0.09290304), ("acre", 4046.8564224)]),
-        (t!("Температура", "Temperature"), &[("°C", 0.0), ("°F", 1.0), ("K", 2.0)]),
+        (t!("Длина", "Length", ja: "長さ", zh: "长度", tw: "長度", ko: "길이"), &[("mm", 0.001), ("cm", 0.01), ("m", 1.0), ("km", 1000.0), ("in", 0.0254), ("ft", 0.3048), ("yd", 0.9144), ("mi", 1609.344)]),
+        (t!("Масса", "Mass", ja: "質量", zh: "质量", tw: "質量", ko: "질량"), &[("g", 0.001), ("kg", 1.0), ("t", 1000.0), ("oz", 0.028349523125), ("lb", 0.45359237)]),
+        (t!("Данные", "Data", ja: "データ", zh: "数据", tw: "資料", ko: "데이터"), &[("bit", 0.125), ("B", 1.0), ("KB", 1024.0), ("MB", 1048576.0), ("GB", 1073741824.0), ("TB", 1099511627776.0)]),
+        (t!("Скорость", "Speed", ja: "速度", zh: "速度", tw: "速度", ko: "속도"), &[("m/s", 1.0), ("km/h", 1.0 / 3.6), ("mph", 0.44704), ("knot", 0.514444)]),
+        (t!("Площадь", "Area", ja: "面積", zh: "面积", tw: "面積", ko: "면적"), &[("cm²", 0.0001), ("m²", 1.0), ("ha", 10000.0), ("km²", 1e6), ("ft²", 0.09290304), ("acre", 4046.8564224)]),
+        (t!("Температура", "Temperature", ja: "温度", zh: "温度", tw: "溫度", ko: "온도"), &[("°C", 0.0), ("°F", 1.0), ("K", 2.0)]),
     ]
 }
 
@@ -326,7 +326,7 @@ fn equals(h: HWND) {
             }
             put(&r);
         }
-        None => info(h, t!("Не получается посчитать", "Cannot calculate that")),
+        None => info(h, t!("Не получается посчитать", "Cannot calculate that", ja: "計算できません", zh: "无法计算", tw: "無法計算", ko: "계산할 수 없어요")),
     }
 }
 
@@ -470,7 +470,7 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
             let r = ctl(h, "EDIT", "", (ES_RIGHT | ES_READONLY) as u32, WS_EX_CLIENTEDGE, RESULT);
             send(r, WM_SETFONT, font("Segoe UI", 20) as usize, 1);
             fill_units();
-            menu(h, &[(t!("Режим", "Mode"), &[(10, t!("Обычный\tCtrl+1", "Standard\tCtrl+1")), (11, t!("Инженерный\tCtrl+2", "Scientific\tCtrl+2")), (12, t!("Программист\tCtrl+3", "Programmer\tCtrl+3")), (13, t!("Конвертер\tCtrl+4", "Converter\tCtrl+4"))])]);
+            menu(h, &[(t!("Режим", "Mode", ja: "モード", zh: "模式", tw: "模式", ko: "모드"), &[(10, t!("Обычный\tCtrl+1", "Standard\tCtrl+1", ja: "標準\tCtrl+1", zh: "标准\tCtrl+1", tw: "標準\tCtrl+1", ko: "표준\tCtrl+1")), (11, t!("Инженерный\tCtrl+2", "Scientific\tCtrl+2", ja: "関数\tCtrl+2", zh: "科学\tCtrl+2", tw: "科學\tCtrl+2", ko: "공학용\tCtrl+2")), (12, t!("Программист\tCtrl+3", "Programmer\tCtrl+3", ja: "プログラマー\tCtrl+3", zh: "程序员\tCtrl+3", tw: "程式設計人員\tCtrl+3", ko: "프로그래머용\tCtrl+3")), (13, t!("Конвертер\tCtrl+4", "Converter\tCtrl+4", ja: "単位変換\tCtrl+4", zh: "转换器\tCtrl+4", tw: "轉換器\tCtrl+4", ko: "변환기\tCtrl+4"))])]);
         }
         WM_SIZE => layout(h),
         WM_SETFOCUS => {
@@ -530,7 +530,7 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
 }
 
 pub fn run() {
-    let h = window("wintools-calc", t!("Калькулятор", "Calculator"), 560, 500, proc, MAIN, 0);
+    let h = window("wintools-calc", t!("Калькулятор", "Calculator", ja: "電卓", zh: "计算器", tw: "計算機", ko: "계산기"), 560, 500, proc, MAIN, 0);
     set_mode(h, Mode::Standard);
     let ctrl = |k: u8, id| (true, k as u16, id);
     crate::gui::run(h, &[(false, VK_RETURN, 8), (false, VK_ESCAPE, 9), ctrl(b'1', 10), ctrl(b'2', 11), ctrl(b'3', 12), ctrl(b'4', 13)]);

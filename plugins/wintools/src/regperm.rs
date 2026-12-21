@@ -59,14 +59,14 @@ fn list(path: &str) -> Result<String, u32> {
             continue;
         }
         let rights = if a.Mask & KEY_ALL_ACCESS == KEY_ALL_ACCESS || a.Mask & 0x1000_0000 != 0 {
-            t!("полный доступ", "full control")
+            t!("полный доступ", "full control", ja: "フル コントロール", zh: "完全控制", tw: "完全控制", ko: "모든 권한")
         } else if a.Mask & KEY_READ == KEY_READ || a.Mask & 0x8000_0000 != 0 {
-            t!("чтение", "read")
+            t!("чтение", "read", ja: "読み取り", zh: "读取", tw: "讀取", ko: "읽기")
         } else {
-            t!("особые права", "special rights")
+            t!("особые права", "special rights", ja: "特殊なアクセス許可", zh: "特殊权限", tw: "特殊權限", ko: "특수 권한")
         };
-        let deny = if a.Header.AceType == 1 { t!("ЗАПРЕТ: ", "DENY: ") } else { "" };
-        let inherited = if a.Header.AceFlags & INHERITED_ACE as u8 != 0 { t!(" (унаследовано)", " (inherited)") } else { "" };
+        let deny = if a.Header.AceType == 1 { t!("ЗАПРЕТ: ", "DENY: ", ja: "拒否: ", zh: "拒绝：", tw: "拒絕：", ko: "거부: ") } else { "" };
+        let inherited = if a.Header.AceFlags & INHERITED_ACE as u8 != 0 { t!(" (унаследовано)", " (inherited)", ja: " (継承)", zh: "（继承）", tw: "（繼承）", ko: " (상속됨)") } else { "" };
         out += &format!("{}: {deny}{rights}{inherited}\n", account((&a.SidStart as *const u32 as *mut u32).cast()));
     }
     Ok(out)
@@ -93,11 +93,11 @@ pub fn dialog(h: HWND, path: &str) {
         Ok(t) => t,
         Err(e) => return os_error(h, path, e),
     };
-    if !confirm(h, &tf!("{path}\n\n{text}\nИзменить права?", "{path}\n\n{text}\nChange the permissions?")) {
+    if !confirm(h, &tf!("{path}\n\n{text}\nИзменить права?", "{path}\n\n{text}\nChange the permissions?", ja: "{path}\n\n{text}\nアクセス許可を変更しますか？", zh: "{path}\n\n{text}\n要更改权限吗？", tw: "{path}\n\n{text}\n要變更權限嗎？", ko: "{path}\n\n{text}\n권한을 변경할까요?")) {
         return;
     }
-    let Some(user) = prompt(h, t!("Учётная запись", "Account"), "").filter(|s| !s.is_empty()) else { return };
-    let what = t!("Права: чтение, полный или убрать (r / f / -)", "Rights: read, full or remove (r / f / -)");
+    let Some(user) = prompt(h, t!("Учётная запись", "Account", ja: "アカウント", zh: "账户", tw: "帳戶", ko: "계정"), "").filter(|s| !s.is_empty()) else { return };
+    let what = t!("Права: чтение, полный или убрать (r / f / -)", "Rights: read, full or remove (r / f / -)", ja: "権限: 読み取り、フル、または削除 (r / f / -)", zh: "权限：读取、完全控制或移除 (r / f / -)", tw: "權限：讀取、完全控制或移除 (r / f / -)", ko: "권한: 읽기, 모든 권한 또는 제거 (r / f / -)");
     let Some(choice) = prompt(h, what, "r") else { return };
     let (mode, mask) = match choice.trim() {
         "r" => (GRANT_ACCESS, KEY_READ),
@@ -105,7 +105,7 @@ pub fn dialog(h: HWND, path: &str) {
         "-" => (REVOKE_ACCESS, 0),
         _ => return,
     };
-    let ask = tf!("Изменить права «{user}» на этот раздел?\n{path}", "Change what '{user}' may do with this key?\n{path}");
+    let ask = tf!("Изменить права «{user}» на этот раздел?\n{path}", "Change what '{user}' may do with this key?\n{path}", ja: "「{user}」のこのキーに対するアクセス許可を変更しますか？\n{path}", zh: "要更改“{user}”对此项的权限吗？\n{path}", tw: "要變更「{user}」對此機碼的權限嗎？\n{path}", ko: "'{user}'의 이 키에 대한 권한을 변경할까요?\n{path}");
     if !confirm(h, &ask) {
         return;
     }

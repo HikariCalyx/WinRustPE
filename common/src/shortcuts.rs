@@ -163,7 +163,7 @@ impl Shortcut {
         if self.is_none() { "none".into() } else { self.parts().join("+") }
     }
     pub fn display(self) -> String {
-        if self.is_none() { t!("Отключено", "Disabled", ja: "無効", pt: "Desativado", zh: "已禁用").to_string() } else { self.format() }
+        if self.is_none() { t!("Отключено", "Disabled", ja: "無効", pt: "Desativado", zh: "已禁用", tw: "已停用", ko: "사용 안 함").to_string() } else { self.format() }
     }
 }
 
@@ -203,12 +203,12 @@ impl Tool {
     }
     pub fn name(self) -> &'static str {
         match self {
-            Tool::Search => t!("Поиск (rust-search)", "Search (rust-search)", ja: "検索 (rust-search)", pt: "Pesquisa (rust-search)", zh: "文件搜索 (rust-search)"),
-            Tool::Topbar => t!("Панель и рабочий стол (topbar)", "Bar and desktop (topbar)", ja: "バーとデスクトップ (topbar)", pt: "Barra e área de trabalho (topbar)", zh: "任务栏与桌面 (topbar)"),
-            Tool::Explorer => t!("Файловый менеджер (rust-explorer)", "File manager (rust-explorer)", ja: "ファイルマネージャー (rust-explorer)", pt: "Gerenciador de arquivos (rust-explorer)", zh: "文件管理器 (rust-explorer)"),
-            Tool::TaskMgr => t!("Диспетчер задач (rtaskmgr)", "Task manager (rtaskmgr)", ja: "タスクマネージャー (rtaskmgr)", pt: "Gerenciador de tarefas (rtaskmgr)", zh: "任务管理器 (rtaskmgr)"),
-            Tool::PhotoView => t!("Просмотр фото (photoview)", "Photo viewer (photoview)", ja: "フォトビューアー (photoview)", pt: "Visualizador de fotos (photoview)", zh: "图片查看器 (photoview)"),
-            Tool::WizTree => t!("Анализ диска (wiztree)", "Disk analysis (wiztree)", ja: "ディスク分析 (wiztree)", pt: "Análise de disco (wiztree)", zh: "磁盘分析 (wiztree)"),
+            Tool::Search => t!("Поиск (rust-search)", "Search (rust-search)", ja: "検索 (rust-search)", pt: "Pesquisa (rust-search)", zh: "文件搜索 (rust-search)", tw: "檔案搜尋 (rust-search)", ko: "파일 검색 (rust-search)"),
+            Tool::Topbar => t!("Панель и рабочий стол (topbar)", "Bar and desktop (topbar)", ja: "バーとデスクトップ (topbar)", pt: "Barra e área de trabalho (topbar)", zh: "任务栏与桌面 (topbar)", tw: "工作列與桌面 (topbar)", ko: "작업 표시줄과 바탕 화면 (topbar)"),
+            Tool::Explorer => t!("Файловый менеджер (rust-explorer)", "File manager (rust-explorer)", ja: "ファイルマネージャー (rust-explorer)", pt: "Gerenciador de arquivos (rust-explorer)", zh: "文件管理器 (rust-explorer)", tw: "檔案管理員 (rust-explorer)", ko: "파일 관리자 (rust-explorer)"),
+            Tool::TaskMgr => t!("Диспетчер задач (rtaskmgr)", "Task manager (rtaskmgr)", ja: "タスクマネージャー (rtaskmgr)", pt: "Gerenciador de tarefas (rtaskmgr)", zh: "任务管理器 (rtaskmgr)", tw: "工作管理員 (rtaskmgr)", ko: "작업 관리자 (rtaskmgr)"),
+            Tool::PhotoView => t!("Просмотр фото (photoview)", "Photo viewer (photoview)", ja: "フォトビューアー (photoview)", pt: "Visualizador de fotos (photoview)", zh: "图片查看器 (photoview)", tw: "圖片檢視器 (photoview)", ko: "사진 뷰어 (photoview)"),
+            Tool::WizTree => t!("Анализ диска (wiztree)", "Disk analysis (wiztree)", ja: "ディスク分析 (wiztree)", pt: "Análise de disco (wiztree)", zh: "磁盘分析 (wiztree)", tw: "磁碟分析 (wiztree)", ko: "디스크 분석 (wiztree)"),
         }
     }
     pub fn glyph(self) -> &'static str {
@@ -262,7 +262,7 @@ macro_rules! actions {
             /// A system-wide hotkey (else it works in the program's window only).
             pub fn global(self) -> bool { match self { $(Action::$v => $global),* } }
             pub fn default(self) -> Shortcut { match self { $(Action::$v => sc($m, $k)),* } }
-            pub fn label(self) -> &'static str { match self { $(Action::$v => t!($ru, $en, ja: $ja, pt: $pt, zh: $zh)),* } }
+            pub fn label(self) -> &'static str { match self { $(Action::$v => crate::tables::extra($en, t!($ru, $en, ja: $ja, pt: $pt, zh: $zh))),* } }
         }
     };
 }

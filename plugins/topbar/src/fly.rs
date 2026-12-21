@@ -1444,7 +1444,7 @@ unsafe fn run_act(a: Act, rect: RECT, x: i32) {
                 None => {
                     // no answer from the radio list (still reading, or Windows hides it from us): do not sit silent, show Windows' page
                     crate::quick::refresh();
-                    NOTE.set(t!("Нет данных о Bluetooth, открываю параметры", "No Bluetooth state, opening Settings", ja: "Bluetooth の状態を取得できません。設定を開きます", pt: "Sem estado do Bluetooth, abrindo as Configurações", zh: "无法获取蓝牙状态，正在打开设置", es: "Sin estado de Bluetooth; abriendo Configuración", de: "Kein Bluetooth-Status, Einstellungen werden geöffnet", fr: "État Bluetooth indisponible, ouverture des Paramètres", tr: "Bluetooth durumu alınamadı, Ayarlar açılıyor", tw: "無法取得藍牙狀態，正在開啟設定").into());
+                    NOTE.set(t!("Нет данных о Bluetooth, открываю параметры", "No Bluetooth state, opening Settings", ja: "Bluetooth の状態を取得できません。設定を開きます", pt: "Sem estado do Bluetooth, abrindo as Configurações", zh: "无法获取蓝牙状态，正在打开设置", es: "Sin estado de Bluetooth; abriendo Configuración", de: "Kein Bluetooth-Status, Einstellungen werden geöffnet", fr: "État Bluetooth indisponible, ouverture des Paramètres", tr: "Bluetooth durumu alınamadı, Ayarlar açılıyor", tw: "無法取得藍牙狀態，正在開啟設定", ko: "Bluetooth 상태를 알 수 없어 설정을 엽니다").into());
                     open(&wide("ms-settings:bluetooth"));
                     close();
                 }
@@ -1459,10 +1459,10 @@ unsafe fn run_act(a: Act, rect: RECT, x: i32) {
                 let (nar, mag) = (crate::quick::running("Narrator.exe"), crate::quick::running("Magnify.exe"));
                 let (sticky, filter) = (crate::quick::sticky_keys(), crate::quick::filter_keys());
                 let items = vec![
-                    MItem::new(t!("Экранный диктор", "Narrator", ja: "ナレーター", pt: "Narrador", zh: "讲述人", es: "Narrador", de: "Sprachausgabe", fr: "Narrateur", tr: "Ekran Okuyucusu", tw: "朗讀程式")).hint("Win+Ctrl+Enter").on(nar),
-                    MItem::new(t!("Экранная лупа", "Magnifier", ja: "拡大鏡", pt: "Lupa", zh: "放大镜", es: "Lupa", de: "Bildschirmlupe", fr: "Loupe", tr: "Büyüteç", tw: "放大鏡")).hint("Win +/Esc").on(mag),
-                    MItem::new(t!("Залипание клавиш", "Sticky keys", ja: "固定キー機能", pt: "Teclas de Aderência", zh: "粘滞键", es: "Teclas especiales", de: "Einrastfunktion", fr: "Touches rémanentes", tr: "Yapışkan Tuşlar", tw: "相黏鍵")).on(sticky).sep(),
-                    MItem::new(t!("Фильтрация ввода", "Filter keys", ja: "フィルター キー機能", pt: "Teclas de Filtro", zh: "筛选键", es: "Teclas filtro", de: "Anschlagverzögerung", fr: "Touches filtres", tr: "Filtre Tuşları", tw: "篩選鍵")).on(filter),
+                    MItem::new(t!("Экранный диктор", "Narrator", ja: "ナレーター", pt: "Narrador", zh: "讲述人", es: "Narrador", de: "Sprachausgabe", fr: "Narrateur", tr: "Ekran Okuyucusu", tw: "朗讀程式", ko: "내레이터")).hint("Win+Ctrl+Enter").on(nar),
+                    MItem::new(t!("Экранная лупа", "Magnifier", ja: "拡大鏡", pt: "Lupa", zh: "放大镜", es: "Lupa", de: "Bildschirmlupe", fr: "Loupe", tr: "Büyüteç", tw: "放大鏡", ko: "돋보기")).hint("Win +/Esc").on(mag),
+                    MItem::new(t!("Залипание клавиш", "Sticky keys", ja: "固定キー機能", pt: "Teclas de Aderência", zh: "粘滞键", es: "Teclas especiales", de: "Einrastfunktion", fr: "Touches rémanentes", tr: "Yapışkan Tuşlar", tw: "相黏鍵", ko: "고정 키")).on(sticky).sep(),
+                    MItem::new(t!("Фильтрация ввода", "Filter keys", ja: "フィルター キー機能", pt: "Teclas de Filtro", zh: "筛选键", es: "Teclas filtro", de: "Anschlagverzögerung", fr: "Touches filtres", tr: "Filtre Tuşları", tw: "篩選鍵", ko: "필터 키")).on(filter),
                 ];
                 menu(pt.x, None, items, move |i| match i {
                     0 => keys(&[VK_LWIN, VK_CONTROL, VK_RETURN]),
@@ -1478,7 +1478,7 @@ unsafe fn run_act(a: Act, rect: RECT, x: i32) {
             6 => match crate::quick::hotspot() {
                 Some(on) => crate::quick::set_hotspot(!on),
                 None => {
-                    NOTE.set(t!("Нет подключения к интернету для раздачи, открываю параметры", "No internet connection to share, opening Settings", ja: "共有できるインターネット接続がありません。設定を開きます", pt: "Sem conexão com a internet para compartilhar, abrindo as Configurações", zh: "没有可共享的互联网连接，正在打开设置", es: "No hay conexión a internet para compartir, abriendo Configuración", de: "Keine Internetverbindung zum Teilen, Einstellungen werden geöffnet", fr: "Aucune connexion Internet à partager, ouverture des Paramètres", tr: "Paylaşılacak internet bağlantısı yok, Ayarlar açılıyor", tw: "沒有可分享的網際網路連線，正在開啟設定").into());
+                    NOTE.set(t!("Нет подключения к интернету для раздачи, открываю параметры", "No internet connection to share, opening Settings", ja: "共有できるインターネット接続がありません。設定を開きます", pt: "Sem conexão com a internet para compartilhar, abrindo as Configurações", zh: "没有可共享的互联网连接，正在打开设置", es: "No hay conexión a internet para compartir, abriendo Configuración", de: "Keine Internetverbindung zum Teilen, Einstellungen werden geöffnet", fr: "Aucune connexion Internet à partager, ouverture des Paramètres", tr: "Paylaşılacak internet bağlantısı yok, Ayarlar açılıyor", tw: "沒有可分享的網際網路連線，正在開啟設定", ko: "공유할 인터넷 연결이 없어 설정을 엽니다").into());
                     open(&wide("ms-settings:network-mobilehotspot"));
                     close();
                 }
@@ -1497,7 +1497,7 @@ unsafe fn run_act(a: Act, rect: RECT, x: i32) {
             }
             9 => {
                 if !crate::quick::toggle_vpn() {
-                    NOTE.set(t!("VPN не настроен, открываю параметры", "No VPN set up, opening Settings", ja: "VPN が設定されていません。設定を開きます", pt: "Nenhuma VPN configurada, abrindo Configurações", zh: "未设置 VPN，正在打开设置", es: "No hay ninguna VPN configurada, abriendo Configuración", de: "Kein VPN eingerichtet, Einstellungen werden geöffnet", fr: "Aucun VPN configuré, ouverture des Paramètres", tr: "VPN ayarlanmamış, Ayarlar açılıyor", tw: "未設定 VPN，正在開啟設定").into());
+                    NOTE.set(t!("VPN не настроен, открываю параметры", "No VPN set up, opening Settings", ja: "VPN が設定されていません。設定を開きます", pt: "Nenhuma VPN configurada, abrindo Configurações", zh: "未设置 VPN，正在打开设置", es: "No hay ninguna VPN configurada, abriendo Configuración", de: "Kein VPN eingerichtet, Einstellungen werden geöffnet", fr: "Aucun VPN configuré, ouverture des Paramètres", tr: "VPN ayarlanmamış, Ayarlar açılıyor", tw: "未設定 VPN，正在開啟設定", ko: "VPN이 설정되지 않아 설정을 엽니다").into());
                     open(&wide("ms-settings:network-vpn"));
                     close();
                 }
@@ -1508,7 +1508,7 @@ unsafe fn run_act(a: Act, rect: RECT, x: i32) {
             let mut pt: POINT = zeroed();
             GetCursorPos(&mut pt);
             let now = if crate::quick::night_light() == Some(true) { crate::quick::night_kelvin() } else { 0 };
-            let mut items = vec![MItem::new(t!("Выкл.", "Off", ja: "オフ", pt: "Desligado", zh: "关", es: "Desactivado", de: "Aus", fr: "Désactivé", tr: "Kapalı", tw: "關閉")).on(now == 0)];
+            let mut items = vec![MItem::new(t!("Выкл.", "Off", ja: "オフ", pt: "Desligado", zh: "关", es: "Desactivado", de: "Aus", fr: "Désactivé", tr: "Kapalı", tw: "關閉", ko: "끔")).on(now == 0)];
             items.extend(crate::quick::NIGHT_STEPS.iter().map(|&k| MItem::new(night_step_label(k)).on(now == k)));
             items[1].sep = true;
             // WinRust Settings takes a moment to switch it: not on the panel's thread
@@ -1570,7 +1570,7 @@ unsafe fn run_act(a: Act, rect: RECT, x: i32) {
             if open_store() {
                 close();
             } else {
-                note(t!("Магазин модов работает вместе с поиском rust-search: установите его в WinRust", "The mod store comes with rust-search: install it from WinRust", ja: "MOD ストアは rust-search と一緒に動作します: WinRust でインストールしてください", pt: "A loja de mods vem com o rust-search: instale-o pela WinRust", zh: "模组商店需要 rust-search：请在 WinRust 中安装", es: "La tienda de mods viene con rust-search: instálalo desde WinRust", de: "Der Mod-Store gehört zu rust-search: Installieren Sie es über WinRust", fr: "La boutique de mods est fournie avec rust-search : installez-le depuis WinRust", tr: "Mod mağazası rust-search ile gelir; WinRust üzerinden yükle", tw: "模組商店隨附於 rust-search：請從 WinRust 安裝"));
+                note(t!("Магазин модов работает вместе с поиском rust-search: установите его в WinRust", "The mod store comes with rust-search: install it from WinRust", ja: "MOD ストアは rust-search と一緒に動作します: WinRust でインストールしてください", pt: "A loja de mods vem com o rust-search: instale-o pela WinRust", zh: "模组商店需要 rust-search：请在 WinRust 中安装", es: "La tienda de mods viene con rust-search: instálalo desde WinRust", de: "Der Mod-Store gehört zu rust-search: Installieren Sie es über WinRust", fr: "La boutique de mods est fournie avec rust-search : installez-le depuis WinRust", tr: "Mod mağazası rust-search ile gelir; WinRust üzerinden yükle", tw: "模組商店隨附於 rust-search：請從 WinRust 安裝", ko: "모드 스토어는 rust-search와 함께 제공됩니다. WinRust에서 설치하세요"));
             }
         }
         Act::CalPrev | Act::CalNext => {
@@ -1620,7 +1620,7 @@ unsafe fn run_act(a: Act, rect: RECT, x: i32) {
         Act::NetOff => {
             for_each_wlan(|h, g| _ = WlanDisconnect(h, g, null()));
             CONNECTING.set(None);
-            NOTE.set(t!("Отключено", "Disconnected", ja: "切断", pt: "Desconectado", zh: "已断开", es: "Desconectado", de: "Getrennt", fr: "Déconnecté", tr: "Bağlı değil", tw: "已中斷連線").into());
+            NOTE.set(t!("Отключено", "Disconnected", ja: "切断", pt: "Desconectado", zh: "已断开", es: "Desconectado", de: "Getrennt", fr: "Déconnecté", tr: "Bağlı değil", tw: "已中斷連線", ko: "연결 끊김").into());
             networks_changed();
         }
         Act::Ctx(j) => {
@@ -1852,14 +1852,14 @@ unsafe fn mac_quick(dc: HDC, w: i32, h: i32, hot: &dyn Fn(Act) -> bool, [f_txt, 
         Some(m) => {
             SelectObject(dc, f_semi);
             let named = !m.artist.is_empty();
-            let title = if m.title.is_empty() { t!("Без названия", "Untitled", ja: "タイトルなし", pt: "Sem título", zh: "无标题") } else { m.title.as_str() };
+            let title = if m.title.is_empty() { t!("Без названия", "Untitled", ja: "タイトルなし", pt: "Sem título", zh: "无标题", tw: "無標題", ko: "제목 없음") } else { m.title.as_str() };
             text(dc, title, if named { tr } else { RECT { top: mc.top, bottom: mc.bottom, ..tr } }, pal().text, DT_LEFT);
             SelectObject(dc, f_small);
             text(dc, &m.artist, RECT { top: tr.bottom, bottom: tr.bottom + sc(18), ..tr }, pal().dim, DT_LEFT);
         }
         None => {
             SelectObject(dc, f_txt);
-            text(dc, t!("Ничего не воспроизводится", "Nothing playing", ja: "再生中のメディアはありません", pt: "Nada em reprodução", zh: "没有正在播放的内容"), RECT { top: mc.top, bottom: mc.bottom, ..tr }, pal().dim, DT_LEFT);
+            text(dc, t!("Ничего не воспроизводится", "Nothing playing", ja: "再生中のメディアはありません", pt: "Nada em reprodução", zh: "没有正在播放的内容", tw: "沒有正在播放的內容", ko: "재생 중인 항목 없음"), RECT { top: mc.top, bottom: mc.bottom, ..tr }, pal().dim, DT_LEFT);
         }
     }
     SelectObject(dc, f_glyph);
@@ -1905,7 +1905,7 @@ unsafe fn mac_start(dc: HDC, w: i32, h: i32, hot: &dyn Fn(Act) -> bool, [f_txt, 
     let q = QUERY.with_borrow(|q| q.clone());
     let field = r(58, 18, w - 64, 58);
     if !ime::paint(dc, &q, field) {
-        text(dc, t!("Поиск приложений", "Search apps", ja: "アプリを検索", pt: "Pesquisar apps", zh: "搜索应用"), field, mix(pal().dim, pal().bg, 0.2), DT_LEFT);
+        text(dc, t!("Поиск приложений", "Search apps", ja: "アプリを検索", pt: "Pesquisar apps", zh: "搜索应用", tw: "搜尋應用程式", ko: "앱 검색"), field, mix(pal().dim, pal().bg, 0.2), DT_LEFT);
     }
     SelectObject(dc, f_txt);
     DeleteObject(big);
@@ -1926,16 +1926,16 @@ unsafe fn mac_start(dc: HDC, w: i32, h: i32, hot: &dyn Fn(Act) -> bool, [f_txt, 
         SelectObject(dc, f_glyph);
         text(dc, "\u{E719}", tile, white, DT_CENTER);
         SelectObject(dc, f_semi);
-        text(dc, t!("Магазин модов", "Mod store", ja: "MOD ストア", pt: "Loja de mods", zh: "模组商店"), RECT { left: sr.left + sc(50), top: sr.top, right: sr.right - sc(30), bottom: (sr.top + sr.bottom) / 2 + sc(1) }, pal().text, DT_LEFT);
+        text(dc, t!("Магазин модов", "Mod store", ja: "MOD ストア", pt: "Loja de mods", zh: "模组商店", tw: "模組商店", ko: "모드 스토어"), RECT { left: sr.left + sc(50), top: sr.top, right: sr.right - sc(30), bottom: (sr.top + sr.bottom) / 2 + sc(1) }, pal().text, DT_LEFT);
         SelectObject(dc, f_small);
-        text(dc, t!("Фишки от сообщества", "Features from the community", ja: "コミュニティ製の機能", pt: "Recursos da comunidade", zh: "社区制作的功能"), RECT { left: sr.left + sc(50), top: (sr.top + sr.bottom) / 2 - sc(1), right: sr.right - sc(30), bottom: sr.bottom }, pal().dim, DT_LEFT);
+        text(dc, t!("Фишки от сообщества", "Features from the community", ja: "コミュニティ製の機能", pt: "Recursos da comunidade", zh: "社区制作的功能", tw: "社群製作的功能", ko: "커뮤니티 기능"), RECT { left: sr.left + sc(50), top: (sr.top + sr.bottom) / 2 - sc(1), right: sr.right - sc(30), bottom: sr.bottom }, pal().dim, DT_LEFT);
         SelectObject(dc, f_gs);
         text(dc, "\u{E76C}", RECT { left: sr.right - sc(30), right: sr.right - sc(8), ..sr }, pal().dim, DT_CENTER);
     }
     let f = filtered();
     SelectObject(dc, f_txt);
     if f.is_empty() {
-        let msg = if q.is_empty() { t!("Здесь пока пусто", "Nothing here yet", ja: "まだ何もありません", pt: "Nada aqui ainda", zh: "这里还什么都没有") } else { t!("Приложения не найдены", "No apps found", ja: "アプリが見つかりません", pt: "Nenhum app encontrado", zh: "未找到应用") };
+        let msg = if q.is_empty() { t!("Здесь пока пусто", "Nothing here yet", ja: "まだ何もありません", pt: "Nada aqui ainda", zh: "这里还什么都没有", tw: "這裡還沒有任何內容", ko: "아직 아무것도 없습니다") } else { t!("Приложения не найдены", "No apps found", ja: "アプリが見つかりません", pt: "Nenhum app encontrado", zh: "未找到应用", tw: "找不到應用程式", ko: "앱을 찾을 수 없습니다") };
         text(dc, msg, r(24, list_y() + 4, w - 24, list_y() + 40), pal().dim, DT_LEFT);
     }
     // quick access: the favourites as tiles, a hairline under them
@@ -1965,11 +1965,11 @@ unsafe fn mac_start(dc: HDC, w: i32, h: i32, hot: &dyn Fn(Act) -> bool, [f_txt, 
     let top = SCROLL.get();
     if cap_h() > 0 && !f.is_empty() {
         let cap = if top < seg.at {
-            t!("Закреплённые", "Pinned")
+            t!("Закреплённые", "Pinned", ja: "固定済み", zh: "已固定", tw: "已釘選", ko: "고정됨")
         } else if top < seg.at + seg.n {
-            t!("Недавние", "Recent")
+            t!("Недавние", "Recent", ja: "最近使った項目", zh: "最近", tw: "最近", ko: "최근")
         } else {
-            t!("Все приложения", "All apps")
+            t!("Все приложения", "All apps", ja: "すべてのアプリ", zh: "所有应用", tw: "所有應用程式", ko: "모든 앱")
         };
         SelectObject(dc, f_small);
         text(dc, cap, r(24, list_y() - cap_h() + 4, w - 24, list_y() - 2), pal().dim, DT_LEFT);
@@ -1987,7 +1987,7 @@ unsafe fn mac_start(dc: HDC, w: i32, h: i32, hot: &dyn Fn(Act) -> bool, [f_txt, 
             SelectObject(dc, f_link);
             text(dc, glyph, RECT { left: rc.left + sc(6), right: rc.left + sc(28), ..rc }, if hot(*a) { pal().text } else { mix(pal().text, pal().dim, 0.6) }, DT_CENTER);
             SelectObject(dc, f_small);
-            text(dc, t!(ru, en), RECT { left: rc.left + sc(34), right: rc.right - sc(4), ..rc }, if hot(*a) { pal().text } else { mix(pal().text, pal().dim, 0.25) }, DT_LEFT | DT_END_ELLIPSIS);
+            text(dc, i18n::tables::extra(en, t!(ru, en)), RECT { left: rc.left + sc(34), right: rc.right - sc(4), ..rc }, if hot(*a) { pal().text } else { mix(pal().text, pal().dim, 0.25) }, DT_LEFT | DT_END_ELLIPSIS);
         }
         SelectObject(dc, f_txt);
         DeleteObject(f_link);
@@ -2034,7 +2034,7 @@ unsafe fn mac_start(dc: HDC, w: i32, h: i32, hot: &dyn Fn(Act) -> bool, [f_txt, 
             }
         }
         // at the right: what Enter does, or that the app is new; the name has the rest of the row
-        let kind = if chosen { "↵" } else if fresh { t!("Новое", "New") } else { "" };
+        let kind = if chosen { "↵" } else if fresh { t!("Новое", "New", ja: "新規", zh: "新", tw: "新", ko: "새로 설치됨") } else { "" };
         let tag = if kind.is_empty() { sc(14) } else { sc(58) };
         SelectObject(dc, f_txt);
         text(dc, &app.name, RECT { left: rc.left + sc(46), top: rc.top, right: rc.right - tag, bottom: rc.bottom }, ink(pal().text), DT_LEFT | DT_END_ELLIPSIS);
@@ -2064,15 +2064,15 @@ unsafe fn mac_start(dc: HDC, w: i32, h: i32, hot: &dyn Fn(Act) -> bool, [f_txt, 
     SelectObject(dc, f_small);
     let note = NOTE.with_borrow(|n| n.clone());
     let hint = match CONFIRM.get() {
-        2 if update => t!("Нажмите ещё раз: обновить и перезагрузить", "Click again to update and restart").to_string(),
-        3 if update => t!("Нажмите ещё раз: обновить и выключить", "Click again to update and shut down").to_string(),
-        2 => t!("Нажмите ещё раз для перезагрузки", "Click again to restart", ja: "もう一度クリックで再起動", pt: "Clique de novo para reiniciar", zh: "再次点击以重启").to_string(),
-        3 => t!("Нажмите ещё раз для выключения", "Click again to shut down", ja: "もう一度クリックでシャットダウン", pt: "Clique de novo para desligar", zh: "再次点击以关机").to_string(),
+        2 if update => t!("Нажмите ещё раз: обновить и перезагрузить", "Click again to update and restart", ja: "もう一度クリックで更新して再起動", zh: "再次点击以更新并重启", tw: "再按一次以更新並重新啟動", ko: "한 번 더 클릭하면 업데이트 후 다시 시작합니다").to_string(),
+        3 if update => t!("Нажмите ещё раз: обновить и выключить", "Click again to update and shut down", ja: "もう一度クリックで更新してシャットダウン", zh: "再次点击以更新并关机", tw: "再按一次以更新並關機", ko: "한 번 더 클릭하면 업데이트 후 종료합니다").to_string(),
+        2 => t!("Нажмите ещё раз для перезагрузки", "Click again to restart", ja: "もう一度クリックで再起動", pt: "Clique de novo para reiniciar", zh: "再次点击以重启", tw: "再按一次以重新啟動", ko: "한 번 더 클릭하면 다시 시작합니다").to_string(),
+        3 => t!("Нажмите ещё раз для выключения", "Click again to shut down", ja: "もう一度クリックでシャットダウン", pt: "Clique de novo para desligar", zh: "再次点击以关机", tw: "再按一次以關機", ko: "한 번 더 클릭하면 종료합니다").to_string(),
         _ if !note.is_empty() => note,
         // the buttons are bare icons: the one under the pointer says what it does
         _ => match rs.iter().find_map(|(_, a)| if let Act::Power(p) = *a { hot(*a).then_some(p) } else { None }) {
-            Some(2) if update => t!("Обновить и перезагрузить", "Update and restart").to_string(),
-            Some(3) if update => t!("Обновить и выключить", "Update and shut down").to_string(),
+            Some(2) if update => t!("Обновить и перезагрузить", "Update and restart", ja: "更新して再起動", zh: "更新并重启", tw: "更新並重新啟動", ko: "업데이트 후 다시 시작").to_string(),
+            Some(3) if update => t!("Обновить и выключить", "Update and shut down", ja: "更新してシャットダウン", zh: "更新并关机", tw: "更新並關機", ko: "업데이트 후 종료").to_string(),
             Some(p) => power_face(p).1.to_string(),
             None => String::new(),
         },
@@ -2167,30 +2167,30 @@ unsafe fn tile_faces() -> (i32, [bool; TILES as usize], [(&'static str, String, 
     let ssid = NETS.with_borrow(|n| n.iter().find(|n| n.connected).map(|n| n.ssid.clone()));
     let wsub = match (q >= 0, ssid) {
         (true, Some(s)) => s,
-        (true, None) => t!("Подключено", "Connected", ja: "接続済み", pt: "Conectado", zh: "已连接", es: "Conectado", de: "Verbunden", fr: "Connecté", tr: "Bağlı", tw: "已連線").into(),
-        _ if NETS.with_borrow(|n| n.is_empty()) => t!("Выключен", "Off", ja: "オフ", pt: "Desligado", zh: "关", es: "Desactivado", de: "Aus", fr: "Désactivé", tr: "Kapalı", tw: "關閉").into(),
-        _ => t!("Не подключено", "Not connected", ja: "未接続", pt: "Não conectado", zh: "未连接", es: "No conectado", de: "Nicht verbunden", fr: "Non connecté", tr: "Bağlı değil", tw: "未連線").into(),
+        (true, None) => t!("Подключено", "Connected", ja: "接続済み", pt: "Conectado", zh: "已连接", es: "Conectado", de: "Verbunden", fr: "Connecté", tr: "Bağlı", tw: "已連線", ko: "연결됨").into(),
+        _ if NETS.with_borrow(|n| n.is_empty()) => t!("Выключен", "Off", ja: "オフ", pt: "Desligado", zh: "关", es: "Desactivado", de: "Aus", fr: "Désactivé", tr: "Kapalı", tw: "關閉", ko: "끔").into(),
+        _ => t!("Не подключено", "Not connected", ja: "未接続", pt: "Não conectado", zh: "未连接", es: "No conectado", de: "Nicht verbunden", fr: "Non connecté", tr: "Bağlı değil", tw: "未連線", ko: "연결 안 됨").into(),
     };
     let QuickState { access: acc, saver: eco, night_light: night, night_k } = QUICK_CACHE.get();
     let (bt, air) = (crate::quick::bluetooth(), crate::quick::airplane());
     let onoff = |b: Option<bool>| match b {
-        Some(true) => t!("Вкл.", "On", ja: "オン", pt: "Ligado", zh: "开", es: "Activado", de: "Ein", fr: "Activé", tr: "Açık", tw: "開啟").to_string(),
-        Some(false) => t!("Выкл.", "Off", ja: "オフ", pt: "Desligado", zh: "关", es: "Desactivado", de: "Aus", fr: "Désactivé", tr: "Kapalı", tw: "關閉").to_string(),
-        None => t!("Нет", "None", ja: "なし", pt: "Nenhum", zh: "无", es: "Ninguno", de: "Keine", fr: "Aucun", tr: "Yok", tw: "無").to_string(),
+        Some(true) => t!("Вкл.", "On", ja: "オン", pt: "Ligado", zh: "开", es: "Activado", de: "Ein", fr: "Activé", tr: "Açık", tw: "開啟", ko: "켬").to_string(),
+        Some(false) => t!("Выкл.", "Off", ja: "オフ", pt: "Desligado", zh: "关", es: "Desactivado", de: "Aus", fr: "Désactivé", tr: "Kapalı", tw: "關閉", ko: "끔").to_string(),
+        None => t!("Нет", "None", ja: "なし", pt: "Nenhum", zh: "无", es: "Ninguno", de: "Keine", fr: "Aucun", tr: "Yok", tw: "無", ko: "없음").to_string(),
     };
     let (hot, vpn) = (crate::quick::hotspot(), crate::quick::vpn());
     let states = [q >= 0, bt == Some(true), air == Some(true), acc, eco, false, hot == Some(true), night == Some(true), false, vpn == Some(true)];
-    let vpn_sub = if crate::quick::vpn_connecting() { t!("Подключение…", "Connecting…", ja: "接続中…", pt: "Conectando…", zh: "正在连接…", es: "Conectando…", de: "Verbindung wird hergestellt…", fr: "Connexion…", tr: "Bağlanıyor…", tw: "正在連線…").to_string() } else { onoff(vpn) };
+    let vpn_sub = if crate::quick::vpn_connecting() { t!("Подключение…", "Connecting…", ja: "接続中…", pt: "Conectando…", zh: "正在连接…", es: "Conectando…", de: "Verbindung wird hergestellt…", fr: "Connexion…", tr: "Bağlanıyor…", tw: "正在連線…", ko: "연결 중…").to_string() } else { onoff(vpn) };
     let tiles = [
         ("\u{E701}", "Wi‑Fi".to_string(), wsub),
-        ("\u{E702}", t!("Bluetooth", "Bluetooth", ja: "Bluetooth", pt: "Bluetooth", zh: "蓝牙", tw: "藍牙").to_string(), onoff(bt)),
-        ("\u{E709}", t!("Авиарежим", "Airplane mode", ja: "機内モード", pt: "Modo avião", zh: "飞行模式", es: "Modo avión", de: "Flugzeugmodus", fr: "Mode avion", tr: "Uçak modu", tw: "飛航模式").to_string(), onoff(air)),
-        ("\u{E776}", t!("Спец. возможности", "Accessibility", ja: "アクセシビリティ", pt: "Acessibilidade", zh: "辅助功能", es: "Accesibilidad", de: "Barrierefreiheit", fr: "Accessibilité", tr: "Erişilebilirlik", tw: "協助工具").to_string(), onoff(Some(acc))),
-        ("\u{E945}", t!("Экономия энергии", "Energy saver", ja: "省エネ", pt: "Economia de energia", zh: "节能模式", es: "Modo ahorro", de: "Energiesparmodus", fr: "Économiseur d’énergie", tr: "Enerji tasarrufu", tw: "省電模式").to_string(), onoff(Some(eco))),
-        ("\u{E7F0}", t!("Субтитры", "Live captions", ja: "ライブ キャプション", pt: "Legendas ao vivo", zh: "实时字幕", es: "Subtítulos", de: "Live-Untertitel", fr: "Sous-titres en direct", tr: "Canlı altyazılar", tw: "即時字幕").to_string(), String::new()),
-        ("\u{E704}", t!("Точка доступа", "Mobile hotspot", ja: "モバイル ホットスポット", pt: "Hotspot móvel", zh: "移动热点", es: "Zona Wi-Fi", de: "Mobiler Hotspot", fr: "Point d’accès mobile", tr: "Mobil erişim noktası", tw: "行動熱點").to_string(), onoff(hot)),
+        ("\u{E702}", t!("Bluetooth", "Bluetooth", ja: "Bluetooth", pt: "Bluetooth", zh: "蓝牙", tw: "藍牙", ko: "Bluetooth").to_string(), onoff(bt)),
+        ("\u{E709}", t!("Авиарежим", "Airplane mode", ja: "機内モード", pt: "Modo avião", zh: "飞行模式", es: "Modo avión", de: "Flugzeugmodus", fr: "Mode avion", tr: "Uçak modu", tw: "飛航模式", ko: "비행기 모드").to_string(), onoff(air)),
+        ("\u{E776}", t!("Спец. возможности", "Accessibility", ja: "アクセシビリティ", pt: "Acessibilidade", zh: "辅助功能", es: "Accesibilidad", de: "Barrierefreiheit", fr: "Accessibilité", tr: "Erişilebilirlik", tw: "協助工具", ko: "접근성").to_string(), onoff(Some(acc))),
+        ("\u{E945}", t!("Экономия энергии", "Energy saver", ja: "省エネ", pt: "Economia de energia", zh: "节能模式", es: "Modo ahorro", de: "Energiesparmodus", fr: "Économiseur d’énergie", tr: "Enerji tasarrufu", tw: "省電模式", ko: "절전 모드").to_string(), onoff(Some(eco))),
+        ("\u{E7F0}", t!("Субтитры", "Live captions", ja: "ライブ キャプション", pt: "Legendas ao vivo", zh: "实时字幕", es: "Subtítulos", de: "Live-Untertitel", fr: "Sous-titres en direct", tr: "Canlı altyazılar", tw: "即時字幕", ko: "실시간 자막").to_string(), String::new()),
+        ("\u{E704}", t!("Точка доступа", "Mobile hotspot", ja: "モバイル ホットスポット", pt: "Hotspot móvel", zh: "移动热点", es: "Zona Wi-Fi", de: "Mobiler Hotspot", fr: "Point d’accès mobile", tr: "Mobil erişim noktası", tw: "行動熱點", ko: "모바일 핫스팟").to_string(), onoff(hot)),
         ("\u{E708}", t!("Ночной свет", "Night light", ja: "夜間モード", pt: "Luz noturna", zh: "夜间模式", es: "Luz nocturna", de: "Nachtlicht", fr: "Éclairage nocturne", tr: "Gece ışığı", tw: "夜間光線", ko: "야간 모드").to_string(), if night == Some(true) && night_k > 0 { format!("{night_k} K") } else { onoff(night) }),
-        ("\u{E7F4}", t!("Проецировать", "Project", ja: "表示", pt: "Projetar", zh: "投影", es: "Proyectar", de: "Projizieren", fr: "Projeter", tr: "Yansıt", tw: "投影").to_string(), String::new()),
+        ("\u{E7F4}", t!("Проецировать", "Project", ja: "表示", pt: "Projetar", zh: "投影", es: "Proyectar", de: "Projizieren", fr: "Projeter", tr: "Yansıt", tw: "投影", ko: "프로젝트").to_string(), String::new()),
         ("\u{E705}", "VPN".to_string(), vpn_sub),
     ];
     (q, states, tiles)
@@ -2285,7 +2285,7 @@ unsafe fn proc_at(hw: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
         RADIOS_CHANGED if matches!(k, Kind::Quick | Kind::Bt) => {
             if crate::quick::take_radio_denied() {
                 // the radio refused the switch, it was not lost: say so and show the page that holds the setting
-                NOTE.set(t!("Windows не разрешает приложениям управлять радио, открываю параметры", "Windows does not let apps control radios, opening Settings", ja: "Windows がアプリによる無線の操作を許可していません。設定を開きます", pt: "O Windows não permite que aplicativos controlem os rádios, abrindo as Configurações", zh: "Windows 不允许应用控制无线电，正在打开设置", es: "Windows no permite que las aplicaciones controlen las radios; abriendo Configuración", de: "Windows lässt Apps die Funkgeräte nicht steuern, Einstellungen werden geöffnet", fr: "Windows n’autorise pas les applications à contrôler les radios, ouverture des Paramètres", tr: "Windows uygulamaların telsizleri denetlemesine izin vermiyor, Ayarlar açılıyor", tw: "Windows 不允許應用程式控制無線電，正在開啟設定").into());
+                NOTE.set(t!("Windows не разрешает приложениям управлять радио, открываю параметры", "Windows does not let apps control radios, opening Settings", ja: "Windows がアプリによる無線の操作を許可していません。設定を開きます", pt: "O Windows não permite que aplicativos controlem os rádios, abrindo as Configurações", zh: "Windows 不允许应用控制无线电，正在打开设置", es: "Windows no permite que las aplicaciones controlen las radios; abriendo Configuración", de: "Windows lässt Apps die Funkgeräte nicht steuern, Einstellungen werden geöffnet", fr: "Windows n’autorise pas les applications à contrôler les radios, ouverture des Paramètres", tr: "Windows uygulamaların telsizleri denetlemesine izin vermiyor, Ayarlar açılıyor", tw: "Windows 不允許應用程式控制無線電，正在開啟設定", ko: "Windows에서 앱의 무선 장치 제어를 허용하지 않아 설정을 엽니다").into());
                 open(&wide("ms-settings:privacy-radios"));
                 close();
                 return 0;
@@ -2990,11 +2990,11 @@ mod tests {
 /// A row of the night light tile's menu, named as on WinRust Settings' Display page.
 fn night_step_label(k: u32) -> String {
     match k {
-        5500 => tf!("Слабый · {} K", "Low · {} K", ja: "弱 · {} K", pt: "Fraco · {} K", zh: "弱 · {} K", es: "Baja · {} K", de: "Schwach · {} K", fr: "Faible · {} K", tr: "Düşük · {} K", tw: "低 · {} K", k),
-        4800 => tf!("Средний · {} K", "Medium · {} K", ja: "中 · {} K", pt: "Médio · {} K", zh: "中 · {} K", es: "Media · {} K", de: "Mittel · {} K", fr: "Moyen · {} K", tr: "Orta · {} K", tw: "中 · {} K", k),
-        4200 => tf!("Сильный · {} K", "Strong · {} K", ja: "強 · {} K", pt: "Forte · {} K", zh: "强 · {} K", es: "Fuerte · {} K", de: "Stark · {} K", fr: "Fort · {} K", tr: "Güçlü · {} K", tw: "強 · {} K", k),
-        3600 => tf!("Очень сильный · {} K", "Very strong · {} K", ja: "とても強 · {} K", pt: "Muito forte · {} K", zh: "很强 · {} K", es: "Muy fuerte · {} K", de: "Sehr stark · {} K", fr: "Très fort · {} K", tr: "Çok güçlü · {} K", tw: "很強 · {} K", k),
-        _ => tf!("Максимальный · {} K", "Maximum · {} K", ja: "最大 · {} K", pt: "Máximo · {} K", zh: "最高 · {} K", es: "Máxima · {} K", de: "Maximal · {} K", fr: "Maximal · {} K", tr: "En yüksek · {} K", tw: "最高 · {} K", k),
+        5500 => tf!("Слабый · {} K", "Low · {} K", ja: "弱 · {} K", pt: "Fraco · {} K", zh: "弱 · {} K", es: "Baja · {} K", de: "Schwach · {} K", fr: "Faible · {} K", tr: "Düşük · {} K", tw: "低 · {} K", ko: "약함 · {} K", k),
+        4800 => tf!("Средний · {} K", "Medium · {} K", ja: "中 · {} K", pt: "Médio · {} K", zh: "中 · {} K", es: "Media · {} K", de: "Mittel · {} K", fr: "Moyen · {} K", tr: "Orta · {} K", tw: "中 · {} K", ko: "보통 · {} K", k),
+        4200 => tf!("Сильный · {} K", "Strong · {} K", ja: "強 · {} K", pt: "Forte · {} K", zh: "强 · {} K", es: "Fuerte · {} K", de: "Stark · {} K", fr: "Fort · {} K", tr: "Güçlü · {} K", tw: "強 · {} K", ko: "강함 · {} K", k),
+        3600 => tf!("Очень сильный · {} K", "Very strong · {} K", ja: "とても強 · {} K", pt: "Muito forte · {} K", zh: "很强 · {} K", es: "Muy fuerte · {} K", de: "Sehr stark · {} K", fr: "Très fort · {} K", tr: "Çok güçlü · {} K", tw: "很強 · {} K", ko: "매우 강함 · {} K", k),
+        _ => tf!("Максимальный · {} K", "Maximum · {} K", ja: "最大 · {} K", pt: "Máximo · {} K", zh: "最高 · {} K", es: "Máxima · {} K", de: "Maximal · {} K", fr: "Maximal · {} K", tr: "En yüksek · {} K", tw: "最高 · {} K", ko: "최대 · {} K", k),
     }
 }
 

@@ -88,7 +88,7 @@ pub(crate) fn tool_install(exe: &str, dir: &Path, lnk: Option<&str>) -> Result<(
         fs::create_dir_all(dir).map_err(|e| e.to_string())?;
         put(&d.join(exe), &dst)?;
         if let Some(n) = lnk {
-            soft(&tf!("ярлык «{n}» в меню Пуск не создан, поиск его не увидит", "Start menu shortcut '{n}' was not created, search will not find it", ja: "スタート メニューのショートカット '{n}' を作成できませんでした。検索で見つかりません", pt: "O atalho '{n}' do menu Iniciar não foi criado; a pesquisa não o encontrará", zh: "开始菜单快捷方式「{n}」未创建，搜索将找不到它", es: "no se creó el acceso directo «{n}» del menú Inicio; la búsqueda no lo encontrará", de: "Die Startmenü-Verknüpfung „{n}“ wurde nicht erstellt, die Suche findet sie nicht", fr: "le raccourci « {n} » du menu Démarrer n’a pas été créé ; il ne sera pas trouvé par la recherche", tr: "Başlat menüsünde '{n}' kısayolu oluşturulamadı; aramada görünmeyecek", tw: "未建立「開始」功能表捷徑「{n}」，搜尋將找不到它"), shortcut(&start_lnk(n), &dst, ""));
+            soft(&tf!("ярлык «{n}» в меню Пуск не создан, поиск его не увидит", "Start menu shortcut '{n}' was not created, search will not find it", ja: "スタート メニューのショートカット '{n}' を作成できませんでした。検索で見つかりません", pt: "O atalho '{n}' do menu Iniciar não foi criado; a pesquisa não o encontrará", zh: "开始菜单快捷方式「{n}」未创建，搜索将找不到它", es: "no se creó el acceso directo «{n}» del menú Inicio; la búsqueda no lo encontrará", de: "Die Startmenü-Verknüpfung „{n}“ wurde nicht erstellt, die Suche findet sie nicht", fr: "le raccourci « {n} » du menu Démarrer n’a pas été créé ; il ne sera pas trouvé par la recherche", tr: "Başlat menüsünde '{n}' kısayolu oluşturulamadı; aramada görünmeyecek", tw: "未建立「開始」功能表捷徑「{n}」，搜尋將找不到它", ko: "시작 메뉴 바로 가기 '{n}'이(가) 만들어지지 않아 검색에서 찾을 수 없습니다"), shortcut(&start_lnk(n), &dst, ""));
         }
         Ok(())
     })
@@ -137,7 +137,7 @@ fn wt_redirect() -> Result<(), String> {
     for name in WT_REPLACES {
         let key = ifeo(name);
         if reg_str(&key, "Debugger").is_some() && !wt_redirected(&key) {
-            soft(name, Err(tf!("уже заменён другой программой, не трогаю", "already replaced by another program, left alone")));
+            soft(name, Err(tf!("уже заменён другой программой, не трогаю", "already replaced by another program, left alone", ja: "すでに別のプログラムに置き換えられているため、そのままにしました", zh: "已被其他程序替换，保持不动", tw: "已被其他程式取代，不予變動", ko: "이미 다른 프로그램으로 대체되어 있어 그대로 둡니다")));
             continue;
         }
         // Windows 11 filters notepad.exe to its Store app, which skips the Debugger above
@@ -168,6 +168,17 @@ fn wt_unlink() {
     for (ru, en, _) in WT_LINKS {
         let _ = fs::remove_file(start_lnk(ru));
         let _ = fs::remove_file(start_lnk(en));
+        // the names of the other languages (ja, zh, zh-TW, ko ...) come from tables.rs
+        let mut l = i18n::Lang::En;
+        loop {
+            if let Some(n) = i18n::tables::text(l, en) {
+                let _ = fs::remove_file(start_lnk(n));
+            }
+            l = l.next();
+            if l == i18n::Lang::En {
+                break;
+            }
+        }
     }
 }
 
@@ -180,7 +191,7 @@ pub(crate) fn wt_install() -> Result<(), String> {
         // WScript.Shell cannot save a Cyrillic file name: save the English one, then rename
         let made = start_lnk(en);
         let script = format!("$s=(New-Object -ComObject WScript.Shell).CreateShortcut('{}'); $s.TargetPath='{}'; $s.Arguments='{tool}'; $s.IconLocation='{},{i}'; $s.Save()", made.display(), exe.display(), exe.display());
-        soft(en, run("powershell", &["-NoProfile", "-Command", &script]).and_then(|_| fs::rename(&made, start_lnk(t!(ru, en))).map_err(|e| e.to_string())));
+        soft(en, run("powershell", &["-NoProfile", "-Command", &script]).and_then(|_| fs::rename(&made, start_lnk(i18n::tables::extra(en, t!(ru, en)))).map_err(|e| e.to_string())));
     }
     soft("Open with", wt_open_with());
     wt_redirect()

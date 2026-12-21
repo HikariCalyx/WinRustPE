@@ -183,7 +183,7 @@ impl Store {
     fn restore(&self, chosen: &CopyPoint, visible: &str, names: &[String]) -> io::Result<()> {
         let (_, points) = validate(&chosen.data)?;
         if !names.iter().any(|name| points.contains_key(name)) {
-            return Err(io::Error::other(t!("Нет совпадающих значков.", "No matching icons on this desktop.")));
+            return Err(io::Error::other(t!("Нет совпадающих значков.", "No matching icons on this desktop.", ja: "このデスクトップに一致するアイコンがありません。", zh: "此桌面上没有匹配的图标。", tw: "此桌面上沒有相符的圖示。", ko: "이 바탕 화면에 일치하는 아이콘이 없습니다.")));
         }
         let previous = self.current()?.unwrap_or_else(|| visible.to_owned());
         let rollback = CopyPoint::new(0, &previous)?;
@@ -205,7 +205,7 @@ impl Store {
 }
 
 fn report(h: HWND, error: io::Error) {
-    warn(h, &format!("{}\n{error}", t!("Не удалось сохранить или восстановить расположение значков.", "Could not save or restore the icon layout.")));
+    warn(h, &format!("{}\n{error}", t!("Не удалось сохранить или восстановить расположение значков.", "Could not save or restore the icon layout.", ja: "アイコンの配置を保存または復元できませんでした。", zh: "无法保存或还原图标布局。", tw: "無法儲存或還原圖示配置。", ko: "아이콘 배치를 저장하거나 복원할 수 없습니다.")));
 }
 
 pub fn on_first_fill(list: HWND) {
@@ -241,14 +241,14 @@ impl Menu {
     pub unsafe fn append(&mut self, parent: HMENU, store: io::Result<Store>) {
         unsafe {
             let m = CreatePopupMenu();
-            menu::item(m, SAVE as usize, "\u{E74E}", t!("Сохранить расположение", "Save layout"), false);
+            menu::item(m, SAVE as usize, "\u{E74E}", t!("Сохранить расположение", "Save layout", ja: "配置を保存", zh: "保存布局", tw: "儲存配置", ko: "배치 저장"), false);
             let mut failed = true;
             if let Ok(s) = store {
                 self.undo = read(&s.undo()).ok().flatten().and_then(|v| CopyPoint::decode(&v).ok());
                 if let (Ok(manual), Ok(auto)) = (s.saved(), s.history()) {
                     failed = false;
-                    for (title, items) in [(t!("Восстановить сохранённое", "Restore saved layout"), manual),
-                                           (t!("Восстановить автоматическую копию", "Restore automatic backup"), auto)] {
+                    for (title, items) in [(t!("Восстановить сохранённое", "Restore saved layout", ja: "保存した配置を復元", zh: "还原已保存的布局", tw: "還原已儲存的配置", ko: "저장된 배치 복원"), manual),
+                                           (t!("Восстановить автоматическую копию", "Restore automatic backup", ja: "自動バックアップから復元", zh: "还原自动备份", tw: "還原自動備份", ko: "자동 백업 복원"), auto)] {
                         if items.is_empty() { menu::item_off(m, 0, "\u{E8B5}", title); continue; }
                         let sub = CreatePopupMenu();
                         for p in items {
@@ -260,11 +260,11 @@ impl Menu {
                     }
                 }
             }
-            if failed { menu::item_off(m, 0, "", t!("История недоступна", "History unavailable")); }
-            let title = t!("Отменить восстановление", "Undo restore");
+            if failed { menu::item_off(m, 0, "", t!("История недоступна", "History unavailable", ja: "履歴を利用できません", zh: "历史记录不可用", tw: "無法使用歷程記錄", ko: "기록을 사용할 수 없습니다")); }
+            let title = t!("Отменить восстановление", "Undo restore", ja: "復元を元に戻す", zh: "撤消还原", tw: "復原還原動作", ko: "복원 실행 취소");
             if self.undo.is_some() { menu::item(m, UNDO as usize, "\u{E7A7}", title, false); }
             else { menu::item_off(m, UNDO as usize, "\u{E7A7}", title); }
-            menu::submenu(parent, "\u{E8A9}", t!("Расположение значков", "Icon layout"), m);
+            menu::submenu(parent, "\u{E8A9}", t!("Расположение значков", "Icon layout", ja: "アイコンの配置", zh: "图标布局", tw: "圖示配置", ko: "아이콘 배치"), m);
         }
     }
 
@@ -283,7 +283,7 @@ impl Menu {
         match result {
             Err(e) => report(h, e),
             Ok(()) if id == SAVE => unsafe {
-                MessageBoxW(h, w(t!("Расположение значков сохранено.", "Icon layout saved.")).as_ptr(),
+                MessageBoxW(h, w(t!("Расположение значков сохранено.", "Icon layout saved.", ja: "アイコンの配置を保存しました。", zh: "图标布局已保存。", tw: "圖示配置已儲存。", ko: "아이콘 배치를 저장했습니다.")).as_ptr(),
                     w("WinRust Explorer").as_ptr(), MB_OK | MB_ICONINFORMATION);
             },
             Ok(()) => {

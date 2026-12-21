@@ -171,7 +171,7 @@ fn paint_card(dc: HDC, r: RECT, c: &Card) {
         let ink = draw::on(p.accent);
         let fill = if c.hot == Hot::Button { anim::mix(p.accent, ink, 0.14) } else { p.accent };
         draw::round(dc, &b, px(10), fill, None);
-        draw::text(dc, t!("Открыть", "Open"), b, ink, &Font::new("Segoe UI", 10, 600), DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+        draw::text(dc, t!("Открыть", "Open", ja: "開く", zh: "打开", tw: "開啟", ko: "열기"), b, ink, &Font::new("Segoe UI", 10, 600), DT_CENTER | DT_VCENTER | DT_SINGLELINE);
     }
     // the time left, shrinking; it waits while the pointer is over the card
     let bar = RECT { top: r.bottom - px(3), ..r };
@@ -364,10 +364,10 @@ pub enum Entry {
 /// "2026-12-14" -> Today / Yesterday / 14.12.2026.
 pub fn date_label(date: &str, today: &str, yesterday: &str) -> String {
     if date == today {
-        return t!("Сегодня", "Today").into();
+        return t!("Сегодня", "Today", ja: "今日", zh: "今天", tw: "今天", ko: "오늘").into();
     }
     if date == yesterday {
-        return t!("Вчера", "Yesterday").into();
+        return t!("Вчера", "Yesterday", ja: "昨日", zh: "昨天", tw: "昨天", ko: "어제").into();
     }
     let mut f = date.split('-');
     match (f.next(), f.next(), f.next()) {
@@ -421,8 +421,8 @@ fn paint_centre(h: HWND, dc: HDC, r: RECT) {
     draw::fill(dc, &r, p.bg);
     let title = Font::new("Segoe UI", 18, 600);
     let ui = Font::new("Segoe UI", 10, 400);
-    draw::text(dc, t!("Уведомления", "Notifications"), RECT { left: px(24), top: px(14), right: r.right - px(24), bottom: px(62) }, p.text, &title, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
-    draw::text(dc, t!("Не беспокоить", "Do not disturb"), RECT { left: px(24), right: pill.left - px(10), ..area }, p.text, &ui, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
+    draw::text(dc, t!("Уведомления", "Notifications", ja: "通知", zh: "通知", tw: "通知", ko: "알림"), RECT { left: px(24), top: px(14), right: r.right - px(24), bottom: px(62) }, p.text, &title, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
+    draw::text(dc, t!("Не беспокоить", "Do not disturb", ja: "通知をオフ", zh: "勿扰", tw: "勿擾", ko: "방해 금지"), RECT { left: px(24), right: pill.left - px(10), ..area }, p.text, &ui, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
     let k = KNOB.get();
     let mix = anim::mix;
     let tall = pill.bottom - pill.top;
@@ -434,12 +434,12 @@ fn paint_centre(h: HWND, dc: HDC, r: RECT) {
     if HOT.get() == 2 {
         draw::round(dc, &clear, px(12), p.hover, None);
     }
-    draw::text(dc, t!("Очистить всё", "Clear all"), clear, p.text, &ui, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+    draw::text(dc, t!("Очистить всё", "Clear all", ja: "すべてクリア", zh: "全部清除", tw: "全部清除", ko: "모두 지우기"), clear, p.text, &ui, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
     if ENTRIES.with_borrow(Vec::is_empty) {
         let mid = (px(HEAD) + r.bottom) / 2;
         draw::glyph(dc, "\u{EA8F}", RECT { top: mid - px(90), bottom: mid - px(20), ..r }, mix(p.dim, p.bg, 0.3), 32);
-        draw::text(dc, t!("Уведомлений нет", "No notifications"), RECT { top: mid - px(10), bottom: mid + px(18), ..r }, p.text, &Font::new("Segoe UI", 13, 600), DT_CENTER | DT_VCENTER | DT_SINGLELINE);
-        let sub = t!("Здесь появятся уведомления WinRust", "WinRust notifications will appear here");
+        draw::text(dc, t!("Уведомлений нет", "No notifications", ja: "通知はありません", zh: "没有通知", tw: "沒有通知", ko: "알림 없음"), RECT { top: mid - px(10), bottom: mid + px(18), ..r }, p.text, &Font::new("Segoe UI", 13, 600), DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+        let sub = t!("Здесь появятся уведомления WinRust", "WinRust notifications will appear here", ja: "WinRust の通知がここに表示されます", zh: "WinRust 通知将显示在这里", tw: "WinRust 通知將顯示在這裡", ko: "WinRust 알림이 여기에 표시돼요");
         draw::text(dc, sub, RECT { top: mid + px(20), bottom: mid + px(44), ..r }, p.dim, &ui, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
     }
 }
@@ -565,7 +565,7 @@ unsafe extern "system" fn centre_proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM)
         }
         WM_LBUTTONUP => match HOT.get() {
             1 => toggle_quiet(h),
-            2 if !ENTRIES.with_borrow(Vec::is_empty) && confirm(h, t!("Удалить все уведомления?", "Delete all notifications?")) => {
+            2 if !ENTRIES.with_borrow(Vec::is_empty) && confirm(h, t!("Удалить все уведомления?", "Delete all notifications?", ja: "すべての通知を削除しますか？", zh: "要删除所有通知吗？", tw: "要刪除所有通知嗎？", ko: "모든 알림을 삭제할까요?")) => {
                 if let Some(p) = history() {
                     let _ = std::fs::remove_file(p);
                 }
@@ -591,7 +591,7 @@ unsafe extern "system" fn centre_proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM)
 
 pub fn run(args: &[String]) {
     let Some(title) = args.first() else {
-        let h = window("wintools-notify", t!("Уведомления", "Notifications"), 520, 660, centre_proc, MAIN, 0);
+        let h = window("wintools-notify", t!("Уведомления", "Notifications", ja: "通知", zh: "通知", tw: "通知", ko: "알림"), 520, 660, centre_proc, MAIN, 0);
         return crate::gui::run(h, &[]);
     };
     let (body, open) = split_open(&args[1..]);

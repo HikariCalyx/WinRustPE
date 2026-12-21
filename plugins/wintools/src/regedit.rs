@@ -149,7 +149,7 @@ fn show_values() {
         if *ty == 7 {
             shown = shown.replace('|', " ");
         }
-        row(list_h(), &[if name.is_empty() { t!("(по умолчанию)", "(Default)") } else { name }, kind(*ty), &shown]);
+        row(list_h(), &[if name.is_empty() { t!("(по умолчанию)", "(Default)", ja: "(既定)", zh: "(默认)", tw: "(預設值)", ko: "(기본값)") } else { name }, kind(*ty), &shown]);
     }
     SHOWN.set(v);
 }
@@ -183,14 +183,14 @@ fn find(h: HWND, ask: bool) {
     }
     if ask || SEARCH.with_borrow(Option::is_none) {
         let last = NEEDLE.with_borrow(Clone::clone);
-        let Some(needle) = prompt(h, t!("Найти в реестре", "Find in the registry"), &last).filter(|s| !s.is_empty()) else { return };
+        let Some(needle) = prompt(h, t!("Найти в реестре", "Find in the registry", ja: "レジストリ内を検索", zh: "在注册表中查找", tw: "在登錄中尋找", ko: "레지스트리에서 찾기"), &last).filter(|s| !s.is_empty()) else { return };
         NEEDLE.set(needle.clone());
         SEARCH.set(Some(Search::new(&needle, rest_of_registry())));
     }
     let Some(mut search) = SEARCH.take() else { return };
     BUSY.set(true);
     STOP.store(false, Ordering::Relaxed);
-    set_text(PATH.get() as HWND, t!("Поиск… (Esc — остановить)", "Searching… (Esc stops)"));
+    set_text(PATH.get() as HWND, t!("Поиск… (Esc — остановить)", "Searching… (Esc stops)", ja: "検索中… (Esc で中止)", zh: "正在搜索…（按 Esc 停止）", tw: "搜尋中…（按 Esc 停止）", ko: "검색 중… (Esc로 중지)"));
     let window = h as isize;
     std::thread::spawn(move || {
         let values = |p: &str| reg::values(&readable(p)).into_iter().map(|(n, ty, d)| (n, show(ty, &d))).collect();
@@ -245,21 +245,21 @@ fn export(h: HWND) {
         file.set_extension("reg");
     }
     if !reg_exe(&["export".as_ref(), path.as_ref(), file.as_os_str(), "/y".as_ref()]) {
-        info(h, t!("Не удалось экспортировать", "Export failed"));
+        info(h, t!("Не удалось экспортировать", "Export failed", ja: "エクスポートに失敗しました", zh: "导出失败", tw: "匯出失敗", ko: "내보내지 못했어요"));
     }
 }
 
 fn import(h: HWND) {
     let Some(file) = open_file(h, "*.reg|*.reg|") else { return };
-    let ask = tf!("Добавить в реестр содержимое файла? Он может изменить что угодно.\n{}", "Add this file to the registry? It can change anything.\n{}", file.display());
+    let ask = tf!("Добавить в реестр содержимое файла? Он может изменить что угодно.\n{}", "Add this file to the registry? It can change anything.\n{}", ja: "このファイルの内容をレジストリに追加しますか？ 何でも変更できてしまう可能性があります。\n{}", zh: "要将此文件的内容添加到注册表吗？它可能会更改任何内容。\n{}", tw: "要將此檔案的內容加入登錄嗎？它可能會變更任何內容。\n{}", ko: "이 파일의 내용을 레지스트리에 추가할까요? 무엇이든 바꿀 수 있어요.\n{}", file.display());
     if !confirm(h, &ask) {
         return;
     }
     if reg_exe(&["import".as_ref(), file.as_os_str()]) {
-        info(h, t!("Импортировано", "Imported"));
+        info(h, t!("Импортировано", "Imported", ja: "インポートしました", zh: "已导入", tw: "已匯入", ko: "가져왔어요"));
         show_values();
     } else {
-        info(h, t!("Не удалось импортировать (для HKLM нужен администратор)", "Import failed (HKLM needs administrator)"));
+        info(h, t!("Не удалось импортировать (для HKLM нужен администратор)", "Import failed (HKLM needs administrator)", ja: "インポートに失敗しました (HKLM には管理者権限が必要です)", zh: "导入失败（HKLM 需要管理员权限）", tw: "匯入失敗（HKLM 需要系統管理員權限）", ko: "가져오지 못했어요(HKLM은 관리자 권한이 필요해요)"));
     }
 }
 
@@ -270,9 +270,9 @@ fn rename(h: HWND) {
     }
     if unsafe { GetFocus() } == list_h() {
         let Some((old, ty, data)) = selected(list_h()).and_then(|i| SHOWN.with_borrow(|v| v.get(i).cloned())) else { return };
-        let Some(new) = prompt(h, t!("Новое имя значения", "New value name"), &old).filter(|n| !n.eq_ignore_ascii_case(&old)) else { return };
+        let Some(new) = prompt(h, t!("Новое имя значения", "New value name", ja: "新しい値の名前", zh: "新的值名称", tw: "新的值名稱", ko: "새 값 이름"), &old).filter(|n| !n.eq_ignore_ascii_case(&old)) else { return };
         if SHOWN.with_borrow(|v| v.iter().any(|v| v.0.eq_ignore_ascii_case(&new))) {
-            return info(h, t!("Такое значение уже есть", "That value already exists"));
+            return info(h, t!("Такое значение уже есть", "That value already exists", ja: "その値は既に存在します", zh: "该值已存在", tw: "該值已存在", ko: "이미 있는 값이에요"));
         }
         if !backup(h, &path) {
             return;
@@ -291,9 +291,9 @@ fn rename(h: HWND) {
         return;
     }
     let Some((parent, old)) = path.rsplit_once('\\').filter(|_| path.matches('\\').count() >= 2) else {
-        return info(h, t!("Этот раздел переименовывать нельзя", "This key cannot be renamed"));
+        return info(h, t!("Этот раздел переименовывать нельзя", "This key cannot be renamed", ja: "このキーの名前は変更できません", zh: "无法重命名此项", tw: "無法重新命名此機碼", ko: "이 키는 이름을 바꿀 수 없어요"));
     };
-    let Some(new) = prompt(h, t!("Новое имя раздела", "New key name"), old).filter(|n| !n.is_empty() && !n.contains('\\') && n != old) else { return };
+    let Some(new) = prompt(h, t!("Новое имя раздела", "New key name", ja: "新しいキーの名前", zh: "新的项名称", tw: "新的機碼名稱", ko: "새 키 이름"), old).filter(|n| !n.is_empty() && !n.contains('\\') && n != old) else { return };
     if !backup(h, &path) {
         return;
     }
@@ -324,7 +324,7 @@ fn edit_value(h: HWND) {
     let Some(s) = prompt(h, &title, &show(ty, &data)) else { return };
     match parse(ty, &s) {
         Some(d) => set_value(h, &path, &name, ty, &d),
-        None => info(h, t!("Не похоже на значение этого типа", "That is not a value of this type")),
+        None => info(h, t!("Не похоже на значение этого типа", "That is not a value of this type", ja: "この型の値として正しくありません", zh: "这不是此类型的有效值", tw: "這不是此類型的有效值", ko: "이 형식의 값이 아니에요")),
     }
 }
 
@@ -333,10 +333,10 @@ fn new_value(h: HWND, ty: u32) {
     if item == 0 {
         return;
     }
-    let Some(name) = prompt(h, t!("Имя нового значения", "New value name"), "") else { return };
+    let Some(name) = prompt(h, t!("Имя нового значения", "New value name", ja: "新しい値の名前", zh: "新的值名称", tw: "新的值名稱", ko: "새 값 이름"), "") else { return };
     // never overwrite by accident
     if SHOWN.with_borrow(|v| v.iter().any(|v| v.0.eq_ignore_ascii_case(&name))) {
-        return info(h, t!("Такое значение уже есть", "That value already exists"));
+        return info(h, t!("Такое значение уже есть", "That value already exists", ja: "その値は既に存在します", zh: "该值已存在", tw: "該值已存在", ko: "이미 있는 값이에요"));
     }
     let empty = match ty {
         4 => vec![0; 4],
@@ -361,7 +361,7 @@ fn backup(h: HWND, path: &str) -> bool {
             .output()
             .is_ok_and(|o| o.status.success());
     if !ok {
-        info(h, t!("Не удалось сохранить копию, ничего не удалено", "Could not save a backup, nothing was deleted"));
+        info(h, t!("Не удалось сохранить копию, ничего не удалено", "Could not save a backup, nothing was deleted", ja: "バックアップを保存できなかったため、何も削除していません", zh: "无法保存备份，未删除任何内容", tw: "無法儲存備份，未刪除任何內容", ko: "백업을 저장하지 못해서 아무것도 삭제하지 않았어요"));
     }
     ok
 }
@@ -373,7 +373,7 @@ fn delete(h: HWND) {
     }
     if unsafe { GetFocus() } == list_h() {
         let Some(name) = selected(list_h()).and_then(|i| SHOWN.with_borrow(|v| v.get(i).map(|v| v.0.clone()))) else { return };
-        if confirm(h, &tf!("Удалить значение «{name}»?", "Delete the value '{name}'?")) && backup(h, &path) {
+        if confirm(h, &tf!("Удалить значение «{name}»?", "Delete the value '{name}'?", ja: "値「{name}」を削除しますか？", zh: "要删除值“{name}”吗？", tw: "要刪除值「{name}」嗎？", ko: "'{name}' 값을 삭제할까요?")) && backup(h, &path) {
             match open(&path, KEY_SET_VALUE).map(|k| unsafe { RegDeleteValueW(k.0, w(&name).as_ptr()) }) {
                 Ok(0) => show_values(),
                 Ok(e) | Err(e) => os_error(h, &path, e),
@@ -383,9 +383,9 @@ fn delete(h: HWND) {
     }
     // roots and their first level (SOFTWARE, SYSTEM...) are never deleted
     if path.matches('\\').count() < 2 {
-        return info(h, t!("Этот раздел удалять нельзя", "This key cannot be deleted"));
+        return info(h, t!("Этот раздел удалять нельзя", "This key cannot be deleted", ja: "このキーは削除できません", zh: "无法删除此项", tw: "無法刪除此機碼", ko: "이 키는 삭제할 수 없어요"));
     }
-    if confirm(h, &tf!("Удалить раздел со всем содержимым?\n{path}", "Delete the key and everything in it?\n{path}")) && backup(h, &path) {
+    if confirm(h, &tf!("Удалить раздел со всем содержимым?\n{path}", "Delete the key and everything in it?\n{path}", ja: "キーとその中身をすべて削除しますか？\n{path}", zh: "要删除此项及其中所有内容吗？\n{path}", tw: "要刪除此機碼及其中所有內容嗎？\n{path}", ko: "키와 그 안의 모든 내용을 삭제할까요?\n{path}")) && backup(h, &path) {
         let Some((root, sub)) = split(&path) else { return };
         match unsafe { RegDeleteTreeW(root, sub.as_ptr()) } {
             // RegDeleteTreeW leaves the key itself on some builds
@@ -403,7 +403,7 @@ fn new_key(h: HWND) {
     if item == 0 {
         return;
     }
-    let Some(name) = prompt(h, t!("Имя нового раздела", "New key name"), "") else { return };
+    let Some(name) = prompt(h, t!("Имя нового раздела", "New key name", ja: "新しいキーの名前", zh: "新的项名称", tw: "新的機碼名稱", ko: "새 키 이름"), "") else { return };
     if name.is_empty() || name.contains('\\') {
         return;
     }
@@ -429,7 +429,7 @@ fn new_key(h: HWND) {
                 expand(tree_h(), item);
             }
         }
-        Ok(false) => info(h, t!("Такой раздел уже есть", "That key already exists")),
+        Ok(false) => info(h, t!("Такой раздел уже есть", "That key already exists", ja: "そのキーは既に存在します", zh: "该项已存在", tw: "該機碼已存在", ko: "이미 있는 키예요")),
         Err(e) => os_error(h, &path, e),
     }
 }
@@ -439,13 +439,13 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
         WM_CREATE => {
             PATH.set(ctl(h, "EDIT", "", (ES_READONLY | ES_AUTOHSCROLL) as u32, WS_EX_CLIENTEDGE, 1) as isize);
             TREE.set(tree(h, 2) as isize);
-            LIST.set(list(h, 3, &[(t!("Имя", "Name"), 200), (t!("Тип", "Type"), 130), (t!("Значение", "Data"), 420)]) as isize);
+            LIST.set(list(h, 3, &[(t!("Имя", "Name", ja: "名前", zh: "名称", tw: "名稱", ko: "이름"), 200), (t!("Тип", "Type", ja: "種類", zh: "类型", tw: "類型", ko: "종류"), 130), (t!("Значение", "Data", ja: "データ", zh: "数据", tw: "資料", ko: "데이터"), 420)]) as isize);
             for (name, _) in ROOTS {
                 node(tree_h(), 0, name, 0, true);
             }
             menu(h, &[
-                (t!("Файл", "File"), &[(1, t!("Перезапустить от администратора", "Restart as administrator")), (2, t!("Обновить\tF5", "Refresh\tF5")), (3, t!("Импорт .reg…", "Import .reg…")), (4, t!("Экспорт раздела…", "Export key…"))]),
-                (t!("Правка", "Edit"), &[(10, t!("Изменить…\tEnter", "Modify…\tEnter")), (11, t!("Удалить\tDel", "Delete\tDel")), (19, t!("Переименовать…\tF2", "Rename…\tF2")), (20, t!("Разрешения…", "Permissions…")), (0, ""), (21, t!("Найти…\tCtrl+F", "Find…\tCtrl+F")), (22, t!("Найти далее\tF3", "Find next\tF3")), (0, ""), (12, t!("Новый раздел…", "New key…")), (13, t!("Новая строка…", "New string…")), (14, "DWORD…"), (15, "QWORD…"), (16, t!("Новая многострочная…", "New multi-string…")), (17, t!("Новая раскрываемая…", "New expandable string…")), (18, t!("Новое двоичное…", "New binary…"))]),
+                (t!("Файл", "File", ja: "ファイル", zh: "文件", tw: "檔案", ko: "파일"), &[(1, t!("Перезапустить от администратора", "Restart as administrator", ja: "管理者として再起動", zh: "以管理员身份重新启动", tw: "以系統管理員身分重新啟動", ko: "관리자 권한으로 다시 시작")), (2, t!("Обновить\tF5", "Refresh\tF5", ja: "最新の情報に更新\tF5", zh: "刷新\tF5", tw: "重新整理\tF5", ko: "새로 고침\tF5")), (3, t!("Импорт .reg…", "Import .reg…", ja: ".reg のインポート…", zh: "导入 .reg…", tw: "匯入 .reg…", ko: ".reg 가져오기…")), (4, t!("Экспорт раздела…", "Export key…", ja: "キーのエクスポート…", zh: "导出项…", tw: "匯出機碼…", ko: "키 내보내기…"))]),
+                (t!("Правка", "Edit", ja: "編集", zh: "编辑", tw: "編輯", ko: "편집"), &[(10, t!("Изменить…\tEnter", "Modify…\tEnter", ja: "修正…\tEnter", zh: "修改…\tEnter", tw: "修改…\tEnter", ko: "수정…\tEnter")), (11, t!("Удалить\tDel", "Delete\tDel", ja: "削除\tDel", zh: "删除\tDel", tw: "刪除\tDel", ko: "삭제\tDel")), (19, t!("Переименовать…\tF2", "Rename…\tF2", ja: "名前の変更…\tF2", zh: "重命名…\tF2", tw: "重新命名…\tF2", ko: "이름 바꾸기…\tF2")), (20, t!("Разрешения…", "Permissions…", ja: "アクセス許可…", zh: "权限…", tw: "權限…", ko: "권한…")), (0, ""), (21, t!("Найти…\tCtrl+F", "Find…\tCtrl+F", ja: "検索…\tCtrl+F", zh: "查找…\tCtrl+F", tw: "尋找…\tCtrl+F", ko: "찾기…\tCtrl+F")), (22, t!("Найти далее\tF3", "Find next\tF3", ja: "次を検索\tF3", zh: "查找下一个\tF3", tw: "找下一個\tF3", ko: "다음 찾기\tF3")), (0, ""), (12, t!("Новый раздел…", "New key…", ja: "新しいキー…", zh: "新建项…", tw: "新增機碼…", ko: "새 키…")), (13, t!("Новая строка…", "New string…", ja: "新しい文字列値…", zh: "新建字符串值…", tw: "新增字串值…", ko: "새 문자열 값…")), (14, "DWORD…"), (15, "QWORD…"), (16, t!("Новая многострочная…", "New multi-string…", ja: "新しい複数行文字列値…", zh: "新建多字符串值…", tw: "新增多字串值…", ko: "새 여러 줄 문자열 값…")), (17, t!("Новая раскрываемая…", "New expandable string…", ja: "新しい展開可能な文字列値…", zh: "新建可扩充字符串值…", tw: "新增可擴充字串值…", ko: "새 확장 가능 문자열 값…")), (18, t!("Новое двоичное…", "New binary…", ja: "新しいバイナリ値…", zh: "新建二进制值…", tw: "新增二進位值…", ko: "새 이진 값…"))]),
             ]);
         }
         WM_SIZE => {
@@ -529,7 +529,7 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
                     SEARCH.set(stopped.then_some(search));
                     show_values();
                     if !stopped {
-                        info(h, t!("Поиск по реестру завершён", "Finished searching the registry"));
+                        info(h, t!("Поиск по реестру завершён", "Finished searching the registry", ja: "レジストリの検索が完了しました", zh: "注册表搜索已完成", tw: "登錄搜尋已完成", ko: "레지스트리 검색을 마쳤어요"));
                     }
                 }
             }
@@ -541,7 +541,7 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
 }
 
 pub fn run() {
-    let h = window("wintools-regedit", t!("Редактор реестра", "Registry Editor"), 960, 600, proc, MAIN, 0);
+    let h = window("wintools-regedit", t!("Редактор реестра", "Registry Editor", ja: "レジストリ エディター", zh: "注册表编辑器", tw: "登錄編輯程式", ko: "레지스트리 편집기"), 960, 600, proc, MAIN, 0);
     crate::gui::run(h, &[(false, VK_F5, 2), (true, b'F' as u16, 21), (false, VK_F3, 22), (false, VK_ESCAPE, 23), (false, VK_F2, 19)]);
 }
 

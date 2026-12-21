@@ -70,7 +70,7 @@ fn load() {
     for (i, d) in devs.iter().enumerate() {
         let mut b = [0u16; 256];
         let ok = unsafe { SetupDiGetClassDescriptionW(&d.data.ClassGuid, b.as_mut_ptr(), 256, null_mut()) } != 0;
-        groups.entry(if ok { from_w(&b) } else { t!("Другие устройства", "Other devices").into() }).or_default().push(i);
+        groups.entry(if ok { from_w(&b) } else { t!("Другие устройства", "Other devices", ja: "その他のデバイス", zh: "其他设备", tw: "其他裝置", ko: "기타 장치").into() }).or_default().push(i);
     }
     DEVS.set(devs.clone());
     for (class, mut ids) in groups {
@@ -81,7 +81,7 @@ fn load() {
             let d = &devs[i];
             broken |= d.problem != 0;
             let label = match (d.absent, d.problem) {
-                (true, _) => format!("{} ({})", d.name, t!("отсутствует", "not connected")),
+                (true, _) => format!("{} ({})", d.name, t!("отсутствует", "not connected", ja: "未接続", zh: "未连接", tw: "未連線", ko: "연결 안 됨")),
                 (false, 0) => d.name.clone(),
                 _ => format!("⚠ {}", d.name),
             };
@@ -102,17 +102,17 @@ fn selected_dev() -> Option<Dev> {
 
 fn problem_text(code: u32) -> String {
     match code {
-        0 => t!("Работает нормально", "Working properly").into(),
-        22 => t!("Отключено (код 22)", "Disabled (code 22)").into(),
-        28 => t!("Нет драйвера (код 28)", "No driver (code 28)").into(),
-        c => tf!("Ошибка, код {c}", "Problem, code {c}"),
+        0 => t!("Работает нормально", "Working properly", ja: "このデバイスは正常に動作しています", zh: "设备运转正常", tw: "此裝置運作正常", ko: "정상 작동 중").into(),
+        22 => t!("Отключено (код 22)", "Disabled (code 22)", ja: "無効（コード 22）", zh: "已禁用（代码 22）", tw: "已停用（代碼 22）", ko: "사용 안 함(코드 22)").into(),
+        28 => t!("Нет драйвера (код 28)", "No driver (code 28)", ja: "ドライバーなし（コード 28）", zh: "没有驱动程序（代码 28）", tw: "沒有驅動程式（代碼 28）", ko: "드라이버 없음(코드 28)").into(),
+        c => tf!("Ошибка, код {c}", "Problem, code {c}", ja: "問題あり（コード {c}）", zh: "出现问题（代码 {c}）", tw: "發生問題（代碼 {c}）", ko: "문제 발생(코드 {c})"),
     }
 }
 
 fn describe() {
     let s = selected_dev().map_or(String::new(), |d| {
-        let status = if d.absent { t!("Не подключено", "Not connected").into() } else { problem_text(d.problem) };
-        format!("{}\r\n\r\n{}: {}\r\n{}: {}\r\n{}: {}\r\nID: {}", d.name, t!("Состояние", "Status"), status, t!("Изготовитель", "Manufacturer"), d.maker, t!("Класс", "Class"), d.class, d.hwid)
+        let status = if d.absent { t!("Не подключено", "Not connected", ja: "未接続", zh: "未连接", tw: "未連線", ko: "연결 안 됨").into() } else { problem_text(d.problem) };
+        format!("{}\r\n\r\n{}: {}\r\n{}: {}\r\n{}: {}\r\nID: {}", d.name, t!("Состояние", "Status", ja: "状態", zh: "状态", tw: "狀態", ko: "상태"), status, t!("Изготовитель", "Manufacturer", ja: "製造元", zh: "制造商", tw: "製造商", ko: "제조업체"), d.maker, t!("Класс", "Class", ja: "クラス", zh: "类别", tw: "類別", ko: "클래스"), d.class, d.hwid)
     });
     set_text(ctl_h(1), &s);
 }
@@ -121,9 +121,9 @@ fn change(h: HWND, enable: bool) {
     let Some(d) = selected_dev() else { return };
     if !enable {
         if PROTECTED.contains(&d.class.to_lowercase().as_str()) {
-            return info(h, t!("Это устройство нужно самой системе, отключать его здесь нельзя", "Windows needs this device; it cannot be disabled here"));
+            return info(h, t!("Это устройство нужно самой системе, отключать его здесь нельзя", "Windows needs this device; it cannot be disabled here", ja: "このデバイスは Windows に必要なため、ここでは無効にできません", zh: "Windows 需要此设备，无法在此禁用", tw: "Windows 需要此裝置，無法在此停用", ko: "Windows에 필요한 장치라서 여기서는 사용 안 함으로 설정할 수 없어요"));
         }
-        if !confirm(h, &tf!("Отключить «{}»?", "Disable '{}'?", d.name)) {
+        if !confirm(h, &tf!("Отключить «{}»?", "Disable '{}'?", ja: "「{}」を無効にしますか？", zh: "要禁用“{}”吗？", tw: "要停用「{}」嗎？", ko: "'{}' 장치를 사용 안 함으로 설정할까요?", d.name)) {
             return;
         }
     }
@@ -138,7 +138,7 @@ fn change(h: HWND, enable: bool) {
         load();
     } else {
         let code = std::io::Error::last_os_error();
-        info(h, &format!("{code}\n\n{}", t!("Нужны права администратора: меню «Действие».", "Administrator rights are needed: see the Action menu.")));
+        info(h, &format!("{code}\n\n{}", t!("Нужны права администратора: меню «Действие».", "Administrator rights are needed: see the Action menu.", ja: "管理者権限が必要です。「操作」メニューを参照してください。", zh: "需要管理员权限：请查看“操作”菜单。", tw: "需要系統管理員權限：請參閱「動作」功能表。", ko: "관리자 권한이 필요해요. 동작 메뉴를 확인하세요.")));
     }
 }
 
@@ -154,12 +154,12 @@ fn driver(h: HWND, what: Driver) {
     let Some(d) = selected_dev() else { return };
     let protected = PROTECTED.contains(&d.class.to_lowercase().as_str()) && !d.absent;
     if what == Driver::Uninstall && protected {
-        return info(h, t!("Это устройство нужно самой системе, удалять его здесь нельзя", "Windows needs this device; it cannot be removed here"));
+        return info(h, t!("Это устройство нужно самой системе, удалять его здесь нельзя", "Windows needs this device; it cannot be removed here", ja: "このデバイスは Windows に必要なため、ここでは削除できません", zh: "Windows 需要此设备，无法在此卸载", tw: "Windows 需要此裝置，無法在此解除安裝", ko: "Windows에 필요한 장치라서 여기서는 제거할 수 없어요"));
     }
     let ask = match what {
         Driver::Update => None,
-        Driver::Rollback => Some(tf!("Откатить драйвер «{}» к предыдущему?", "Roll '{}' back to its previous driver?", d.name)),
-        Driver::Uninstall => Some(tf!("Удалить устройство «{}»?", "Remove the device '{}'?", d.name)),
+        Driver::Rollback => Some(tf!("Откатить драйвер «{}» к предыдущему?", "Roll '{}' back to its previous driver?", ja: "「{}」を以前のドライバーにロールバックしますか？", zh: "要将“{}”回滚到以前的驱动程序吗？", tw: "要將「{}」還原為先前的驅動程式嗎？", ko: "'{}' 장치를 이전 드라이버로 롤백할까요?", d.name)),
+        Driver::Uninstall => Some(tf!("Удалить устройство «{}»?", "Remove the device '{}'?", ja: "デバイス「{}」を削除しますか？", zh: "要卸载设备“{}”吗？", tw: "要解除安裝裝置「{}」嗎？", ko: "'{}' 장치를 제거할까요?", d.name)),
     };
     if ask.is_some_and(|q| !confirm(h, &q)) {
         return;
@@ -176,12 +176,12 @@ fn driver(h: HWND, what: Driver) {
         let code = std::io::Error::last_os_error();
         // the wizard reports "cancelled" when it is just closed
         if code.raw_os_error() != Some(ERROR_CANCELLED as i32) {
-            info(h, &format!("{code}\n\n{}", t!("Нужны права администратора: меню «Действие».", "Administrator rights are needed: see the Action menu.")));
+            info(h, &format!("{code}\n\n{}", t!("Нужны права администратора: меню «Действие».", "Administrator rights are needed: see the Action menu.", ja: "管理者権限が必要です。「操作」メニューを参照してください。", zh: "需要管理员权限：请查看“操作”菜单。", tw: "需要系統管理員權限：請參閱「動作」功能表。", ko: "관리자 권한이 필요해요. 동작 메뉴를 확인하세요.")));
         }
         return;
     }
     if reboot != 0 {
-        info(h, t!("Изменения вступят в силу после перезагрузки", "The change takes effect after a restart"));
+        info(h, t!("Изменения вступят в силу после перезагрузки", "The change takes effect after a restart", ja: "変更は再起動後に有効になります", zh: "更改将在重启后生效", tw: "變更將在重新啟動後生效", ko: "변경 내용은 다시 시작한 후에 적용돼요"));
     }
     load();
 }
@@ -202,18 +202,18 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
             let tree = tree(h, 1);
             let info = ctl(h, "EDIT", "", (ES_MULTILINE | ES_READONLY) as u32, WS_EX_CLIENTEDGE, 2);
             CTL.set([tree as isize, info as isize]);
-            menu(h, &[(t!("Действие", "Action"), &[
-                (1, t!("Включить", "Enable")),
-                (2, t!("Отключить…", "Disable…")),
+            menu(h, &[(t!("Действие", "Action", ja: "操作", zh: "操作", tw: "動作", ko: "동작"), &[
+                (1, t!("Включить", "Enable", ja: "有効にする", zh: "启用", tw: "啟用", ko: "사용")),
+                (2, t!("Отключить…", "Disable…", ja: "無効にする…", zh: "禁用…", tw: "停用…", ko: "사용 안 함…")),
                 (0, ""),
-                (6, t!("Обновить драйвер…", "Update driver…")),
-                (7, t!("Откатить драйвер…", "Roll back driver…")),
-                (8, t!("Удалить устройство…", "Uninstall device…")),
+                (6, t!("Обновить драйвер…", "Update driver…", ja: "ドライバーの更新…", zh: "更新驱动程序…", tw: "更新驅動程式…", ko: "드라이버 업데이트…")),
+                (7, t!("Откатить драйвер…", "Roll back driver…", ja: "ドライバーのロールバック…", zh: "回滚驱动程序…", tw: "還原驅動程式…", ko: "드라이버 롤백…")),
+                (8, t!("Удалить устройство…", "Uninstall device…", ja: "デバイスのアンインストール…", zh: "卸载设备…", tw: "解除安裝裝置…", ko: "장치 제거…")),
                 (0, ""),
-                (9, t!("Показать или скрыть отсутствующие", "Show or hide absent devices")),
-                (3, t!("Искать новое оборудование", "Scan for hardware changes")),
-                (4, t!("Обновить\tF5", "Refresh\tF5")),
-                (5, t!("Перезапустить от администратора", "Restart as administrator")),
+                (9, t!("Показать или скрыть отсутствующие", "Show or hide absent devices", ja: "未接続のデバイスを表示または非表示", zh: "显示或隐藏未连接的设备", tw: "顯示或隱藏未連線的裝置", ko: "연결되지 않은 장치 표시 또는 숨기기")),
+                (3, t!("Искать новое оборудование", "Scan for hardware changes", ja: "ハードウェア変更のスキャン", zh: "扫描检测硬件改动", tw: "掃描硬體變更", ko: "하드웨어 변경 사항 검색")),
+                (4, t!("Обновить\tF5", "Refresh\tF5", ja: "最新の情報に更新\tF5", zh: "刷新\tF5", tw: "重新整理\tF5", ko: "새로 고침\tF5")),
+                (5, t!("Перезапустить от администратора", "Restart as administrator", ja: "管理者として再起動", zh: "以管理员身份重新启动", tw: "以系統管理員身分重新啟動", ko: "관리자 권한으로 다시 시작")),
             ])]);
             load();
         }
@@ -250,6 +250,6 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
 }
 
 pub fn run() {
-    let h = window("wintools-devices", t!("Диспетчер устройств", "Device Manager"), 860, 600, proc, MAIN, 0);
+    let h = window("wintools-devices", t!("Диспетчер устройств", "Device Manager", ja: "デバイス マネージャー", zh: "设备管理器", tw: "裝置管理員", ko: "장치 관리자"), 860, 600, proc, MAIN, 0);
     crate::gui::run(h, &[(false, VK_F5, 4)]);
 }

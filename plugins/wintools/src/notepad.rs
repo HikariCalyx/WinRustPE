@@ -148,7 +148,7 @@ fn modified(e: HWND) -> bool {
 }
 
 fn name(d: &Doc) -> String {
-    d.path.as_ref().and_then(|p| p.file_name()).map_or_else(|| t!("Без имени", "Untitled").into(), |n| n.to_string_lossy().into_owned())
+    d.path.as_ref().and_then(|p| p.file_name()).map_or_else(|| t!("Без имени", "Untitled", ja: "無題", zh: "无标题", tw: "無標題", ko: "제목 없음").into(), |n| n.to_string_lossy().into_owned())
 }
 
 fn titles() {
@@ -160,7 +160,7 @@ fn titles() {
         }
     }
     let d = doc();
-    let title = format!("{}{} — {}", if modified(d.edit as HWND) { "*" } else { "" }, name(&d), t!("Блокнот", "Notepad"));
+    let title = format!("{}{} — {}", if modified(d.edit as HWND) { "*" } else { "" }, name(&d), t!("Блокнот", "Notepad", ja: "メモ帳", zh: "记事本", tw: "記事本", ko: "메모장"));
     set_text(main_h(), &title);
     status_redraw();
 }
@@ -234,7 +234,7 @@ fn status_parts() -> Option<[String; 5]> {
         Enc::Ansi => "ANSI",
     };
     let eol = if d.lf { "Unix (LF)" } else { "Windows (CRLF)" };
-    Some([tf!("Стр {}, стлб {}", "Ln {}, Col {}", line + 1, col + 1), tf!("Символов: {n}", "{n} characters"), format!("{}%", ZOOM.get()), eol.into(), enc.into()])
+    Some([tf!("Стр {}, стлб {}", "Ln {}, Col {}", ja: "{} 行、{} 列", zh: "第 {} 行，第 {} 列", tw: "第 {} 行，第 {} 欄", ko: "{}줄, {}열", line + 1, col + 1), tf!("Символов: {n}", "{n} characters", ja: "{n} 文字", zh: "{n} 个字符", tw: "{n} 個字元", ko: "{n}자"), format!("{}%", ZOOM.get()), eol.into(), enc.into()])
 }
 
 fn status_redraw() {
@@ -310,7 +310,7 @@ fn may_discard() -> bool {
     if !modified(edit()) {
         return true;
     }
-    let ask = tf!("Сохранить изменения в «{}»?", "Save changes to '{}'?", name(&doc()));
+    let ask = tf!("Сохранить изменения в «{}»?", "Save changes to '{}'?", ja: "変更内容を「{}」に保存しますか？", zh: "要将更改保存到“{}”吗？", tw: "要將變更儲存到「{}」嗎？", ko: "변경 내용을 '{}'에 저장할까요?", name(&doc()));
     match msg_box(main_h(), &ask, MB_YESNOCANCEL | MB_ICONQUESTION) {
         IDYES => save(false),
         IDNO => true,
@@ -363,7 +363,7 @@ fn save(ask: bool) -> bool {
     let bytes = match encode(&s, d.enc) {
         Some(b) => b,
         None => {
-            if !confirm(main, t!("Часть символов не помещается в кодировку ANSI. Сохранить в UTF-8?", "Some characters do not fit the ANSI code page. Save as UTF-8?")) {
+            if !confirm(main, t!("Часть символов не помещается в кодировку ANSI. Сохранить в UTF-8?", "Some characters do not fit the ANSI code page. Save as UTF-8?", ja: "一部の文字は ANSI コード ページに収まりません。UTF-8 で保存しますか？", zh: "部分字符无法用 ANSI 代码页表示。要以 UTF-8 保存吗？", tw: "部分字元無法以 ANSI 字碼頁表示。要以 UTF-8 儲存嗎？", ko: "일부 문자가 ANSI 코드 페이지에 맞지 않아요. UTF-8로 저장할까요?")) {
                 return false;
             }
             d.enc = Enc::Utf8;
@@ -457,7 +457,7 @@ fn open(p: PathBuf) {
         Err(e) => return info(main, &format!("{}: {e}", p.display())),
     };
     let Some((s, enc)) = decode(&bytes) else {
-        return info(main, &tf!("{}: это не текстовый файл", "{}: not a text file", p.display()));
+        return info(main, &tf!("{}: это не текстовый файл", "{}: not a text file", ja: "{}: テキスト ファイルではありません", zh: "{}：不是文本文件", tw: "{}：不是文字檔案", ko: "{}: 텍스트 파일이 아니에요", p.display()));
     };
     let d = doc();
     if d.path.is_some() || modified(d.edit as HWND) || !text(d.edit as HWND).is_empty() {
@@ -500,7 +500,7 @@ fn find_next() -> bool {
 
 fn ask_find() -> bool {
     let last = FIND.with_borrow(|f| f.0.clone());
-    let Some(s) = prompt(main_h(), t!("Найти", "Find"), &last) else { return false };
+    let Some(s) = prompt(main_h(), t!("Найти", "Find", ja: "検索", zh: "查找", tw: "尋找", ko: "찾기"), &last) else { return false };
     FIND.with_borrow_mut(|f| f.0 = s);
     true
 }
@@ -510,15 +510,15 @@ fn replace() {
         return;
     }
     let last = FIND.with_borrow(|f| f.1.clone());
-    let Some(with) = prompt(main_h(), t!("Заменить на", "Replace with"), &last) else { return };
+    let Some(with) = prompt(main_h(), t!("Заменить на", "Replace with", ja: "置換後の文字列", zh: "替换为", tw: "取代為", ko: "바꿀 내용"), &last) else { return };
     FIND.with_borrow_mut(|f| f.1 = with.clone());
     let e = edit();
     let old = text(e).replace("\r\n", "\n").replace('\r', "\n");
     let (new, n) = replace_all(&old, &FIND.with_borrow(|f| f.0.clone()), &with);
     if n == 0 {
-        return info(main_h(), t!("Не найдено", "Not found"));
+        return info(main_h(), t!("Не найдено", "Not found", ja: "見つかりません", zh: "找不到", tw: "找不到", ko: "찾을 수 없어요"));
     }
-    if confirm(main_h(), &tf!("Заменить совпадений: {n}?", "Replace {n} matches?")) {
+    if confirm(main_h(), &tf!("Заменить совпадений: {n}?", "Replace {n} matches?", ja: "{n} 件の一致を置換しますか？", zh: "要替换 {n} 处匹配项吗？", tw: "要取代 {n} 個相符項目嗎？", ko: "{n}개 일치 항목을 바꿀까요?")) {
         // one replacement of everything, so one Ctrl+Z takes it all back
         send(e, EM_SETSEL, 0, -1);
         send(e, EM_REPLACESEL, 1, w(&new).as_ptr() as isize);
@@ -614,12 +614,12 @@ fn command(id: usize) {
         5 => close_all(),
         6 => {
             if ask_find() && !find_next() {
-                info(main_h(), t!("Не найдено", "Not found"));
+                info(main_h(), t!("Не найдено", "Not found", ja: "見つかりません", zh: "找不到", tw: "找不到", ko: "찾을 수 없어요"));
             }
         }
         7 => {
             if !find_next() {
-                info(main_h(), t!("Не найдено", "Not found"));
+                info(main_h(), t!("Не найдено", "Not found", ja: "見つかりません", zh: "找不到", tw: "找不到", ko: "찾을 수 없어요"));
             }
         }
         8 => {
@@ -653,16 +653,16 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
             set_kind(ctl(h, "BUTTON", "+", BS_PUSHBUTTON as u32, 0, 90), KIND_FLAT_STRIP);
             unsafe { SetPropW(h, w("wr-strip").as_ptr(), 1 as HANDLE) };
             menu(h, &[
-                (t!("Файл", "File"), &[(1, t!("Новая вкладка\tCtrl+N", "New tab\tCtrl+N")), (2, t!("Открыть…\tCtrl+O", "Open…\tCtrl+O")), (3, t!("Сохранить\tCtrl+S", "Save\tCtrl+S")), (4, t!("Сохранить как…", "Save as…")), (9, t!("Печать…\tCtrl+P", "Print…\tCtrl+P")), (0, ""), (10, t!("Закрыть вкладку\tCtrl+W", "Close tab\tCtrl+W")), (5, t!("Выход", "Exit"))]),
-                (t!("Правка", "Edit"), &[(11, t!("Отменить\tCtrl+Z", "Undo\tCtrl+Z")), (12, t!("Повторить\tCtrl+Y", "Redo\tCtrl+Y")), (0, ""), (6, t!("Найти…\tCtrl+F", "Find…\tCtrl+F")), (7, t!("Найти далее\tF3", "Find next\tF3")), (13, t!("Заменить…\tCtrl+H", "Replace…\tCtrl+H")), (8, t!("Выделить всё\tCtrl+A", "Select all\tCtrl+A"))]),
-                (t!("Вид", "View"), &[(14, t!("Шрифт…", "Font…")), (15, t!("Крупнее\tCtrl++", "Zoom in\tCtrl++")), (16, t!("Мельче\tCtrl+-", "Zoom out\tCtrl+-")), (17, t!("Обычный размер\tCtrl+0", "Reset zoom\tCtrl+0"))]),
+                (t!("Файл", "File", ja: "ファイル", zh: "文件", tw: "檔案", ko: "파일"), &[(1, t!("Новая вкладка\tCtrl+N", "New tab\tCtrl+N", ja: "新しいタブ\tCtrl+N", zh: "新建标签页\tCtrl+N", tw: "新增索引標籤\tCtrl+N", ko: "새 탭\tCtrl+N")), (2, t!("Открыть…\tCtrl+O", "Open…\tCtrl+O", ja: "開く…\tCtrl+O", zh: "打开…\tCtrl+O", tw: "開啟…\tCtrl+O", ko: "열기…\tCtrl+O")), (3, t!("Сохранить\tCtrl+S", "Save\tCtrl+S", ja: "保存\tCtrl+S", zh: "保存\tCtrl+S", tw: "儲存\tCtrl+S", ko: "저장\tCtrl+S")), (4, t!("Сохранить как…", "Save as…", ja: "名前を付けて保存…", zh: "另存为…", tw: "另存新檔…", ko: "다른 이름으로 저장…")), (9, t!("Печать…\tCtrl+P", "Print…\tCtrl+P", ja: "印刷…\tCtrl+P", zh: "打印…\tCtrl+P", tw: "列印…\tCtrl+P", ko: "인쇄…\tCtrl+P")), (0, ""), (10, t!("Закрыть вкладку\tCtrl+W", "Close tab\tCtrl+W", ja: "タブを閉じる\tCtrl+W", zh: "关闭标签页\tCtrl+W", tw: "關閉索引標籤\tCtrl+W", ko: "탭 닫기\tCtrl+W")), (5, t!("Выход", "Exit", ja: "終了", zh: "退出", tw: "結束", ko: "끝내기"))]),
+                (t!("Правка", "Edit", ja: "編集", zh: "编辑", tw: "編輯", ko: "편집"), &[(11, t!("Отменить\tCtrl+Z", "Undo\tCtrl+Z", ja: "元に戻す\tCtrl+Z", zh: "撤消\tCtrl+Z", tw: "復原\tCtrl+Z", ko: "실행 취소\tCtrl+Z")), (12, t!("Повторить\tCtrl+Y", "Redo\tCtrl+Y", ja: "やり直し\tCtrl+Y", zh: "重做\tCtrl+Y", tw: "取消復原\tCtrl+Y", ko: "다시 실행\tCtrl+Y")), (0, ""), (6, t!("Найти…\tCtrl+F", "Find…\tCtrl+F", ja: "検索…\tCtrl+F", zh: "查找…\tCtrl+F", tw: "尋找…\tCtrl+F", ko: "찾기…\tCtrl+F")), (7, t!("Найти далее\tF3", "Find next\tF3", ja: "次を検索\tF3", zh: "查找下一个\tF3", tw: "找下一個\tF3", ko: "다음 찾기\tF3")), (13, t!("Заменить…\tCtrl+H", "Replace…\tCtrl+H", ja: "置換…\tCtrl+H", zh: "替换…\tCtrl+H", tw: "取代…\tCtrl+H", ko: "바꾸기…\tCtrl+H")), (8, t!("Выделить всё\tCtrl+A", "Select all\tCtrl+A", ja: "すべて選択\tCtrl+A", zh: "全选\tCtrl+A", tw: "全選\tCtrl+A", ko: "모두 선택\tCtrl+A"))]),
+                (t!("Вид", "View", ja: "表示", zh: "查看", tw: "檢視", ko: "보기"), &[(14, t!("Шрифт…", "Font…", ja: "フォント…", zh: "字体…", tw: "字型…", ko: "글꼴…")), (15, t!("Крупнее\tCtrl++", "Zoom in\tCtrl++", ja: "拡大\tCtrl++", zh: "放大\tCtrl++", tw: "放大\tCtrl++", ko: "확대\tCtrl++")), (16, t!("Мельче\tCtrl+-", "Zoom out\tCtrl+-", ja: "縮小\tCtrl+-", zh: "缩小\tCtrl+-", tw: "縮小\tCtrl+-", ko: "축소\tCtrl+-")), (17, t!("Обычный размер\tCtrl+0", "Reset zoom\tCtrl+0", ja: "既定のズーム\tCtrl+0", zh: "恢复默认缩放\tCtrl+0", tw: "還原預設縮放\tCtrl+0", ko: "기본 확대/축소\tCtrl+0"))]),
             ]);
             // the menus open from buttons under the tabs, not from a bar above them
             unsafe {
                 BAR.set(GetMenu(h) as isize);
                 SetMenu(h, std::ptr::null_mut());
             }
-            for (i, name) in [t!("Файл", "File"), t!("Правка", "Edit"), t!("Вид", "View")].into_iter().enumerate() {
+            for (i, name) in [t!("Файл", "File", ja: "ファイル", zh: "文件", tw: "檔案", ko: "파일"), t!("Правка", "Edit", ja: "編集", zh: "编辑", tw: "編輯", ko: "편집"), t!("Вид", "View", ja: "表示", zh: "查看", tw: "檢視", ko: "보기")].into_iter().enumerate() {
                 set_kind(ctl(h, "BUTTON", name, BS_PUSHBUTTON as u32, 0, MENUS + i), KIND_FLAT);
             }
             unsafe { DragAcceptFiles(h, 1) };

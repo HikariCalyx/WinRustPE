@@ -236,6 +236,7 @@ pub(super) fn bt_toggle_conn(dev: BtDev, connect: bool) {
                     fr: "« {} » se connecte seul lorsqu’il est allumé",
                     tr: "\"{}\" açıkken kendisi bağlanır",
                     tw: "「{}」開啟後會自行連線",
+                    ko: "\"{}\"은(는) 켜져 있으면 자동으로 연결됩니다",
                     dev.name
                 )
             } else {
@@ -250,6 +251,7 @@ pub(super) fn bt_toggle_conn(dev: BtDev, connect: bool) {
                     fr: "Impossible de déconnecter « {} »",
                     tr: "\"{}\" bağlantısı kesilemedi",
                     tw: "無法中斷「{}」的連線",
+                    ko: "\"{}\" 연결을 끊을 수 없습니다",
                     dev.name
                 )
             };

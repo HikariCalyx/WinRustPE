@@ -211,7 +211,7 @@ pub(super) fn start_layout(w: i32) -> StartLayout {
 
     if recent_count > 0 {
         nodes.push(StartNode::SectionHeader {
-            text: t!("Недавние", "Recent", zh: "最近使用", tw: "最近使用"),
+            text: t!("Недавние", "Recent", ja: "最近使った項目", zh: "最近使用", tw: "最近使用", ko: "최근 사용"),
             top: y,
             bottom: y + START_HEADER_H,
         });
