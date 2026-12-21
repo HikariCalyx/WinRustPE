@@ -3052,14 +3052,14 @@ mod tile_tests {
         let base = parse_order("");
         let none = TileCaps { wifi: false, bluetooth: false, airplane: false, hotspot: false, vpn: false };
         let vis = visible_order(base, none);
-        assert_eq!(vis, vec![3, 4, 5, 7, 8]);
+        assert_eq!(vis, vec![4, 5, 7, 8]); // tile 3 (Accessibility) is removed in this fork
         assert_eq!(tile_rows_for(vis.len()), 2);
         // Reordering visible tiles preserves hidden IDs so plugging in a USB adapter restores them.
         let reordered = moved(base, 8, 3);
-        assert_eq!(visible_order(reordered, none), vec![8, 3, 4, 5, 7]);
-        assert_eq!(visible_order(reordered, TileCaps { wifi: true, bluetooth: false, airplane: true, hotspot: true, vpn: false }), vec![0, 2, 8, 3, 4, 5, 6, 7]);
+        assert_eq!(visible_order(reordered, none), vec![8, 4, 5, 7]);
+        assert_eq!(visible_order(reordered, TileCaps { wifi: true, bluetooth: false, airplane: true, hotspot: true, vpn: false }), vec![0, 2, 8, 4, 5, 6, 7]);
         // the VPN tile shows only where there is a VPN to switch
-        assert_eq!(visible_order(base, TileCaps { wifi: true, bluetooth: true, airplane: true, hotspot: true, vpn: true }), (0..10).collect::<Vec<u8>>());
+        assert_eq!(visible_order(base, TileCaps { wifi: true, bluetooth: true, airplane: true, hotspot: true, vpn: true }), (0..10).filter(|&i| i != 3).collect::<Vec<u8>>());
         assert_eq!(tile_rows_for(10), 4);
         assert_eq!(tile_rows_for(9), 3);
     }
