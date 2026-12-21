@@ -24,4 +24,4 @@ jobs:
         if: github.event_name == 'push'
         with:
           name: WinRust
-          path: target/release/plugin-launcher.exe
+          path: target/release/WinRustPE.exe

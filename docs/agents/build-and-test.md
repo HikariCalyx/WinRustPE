@@ -20,7 +20,7 @@ the installer embeds them (`build.rs`) and does not compile with an empty payloa
 | Only the plugins | `scripts\build-plugins.ps1` |
 | Only the installer (needs a filled `payload\`) | `cargo build --release -p plugin-launcher` |
 
-Every workspace exe lands in `target\release`. Close a running `plugin-launcher.exe` before rebuilding. The embedded exe list is
+Every workspace exe lands in `target\release`. Close a running `WinRustPE.exe` before rebuilding. The embedded exe list is
 `payload.txt`.
 
 ## Tests
