@@ -1,7 +1,6 @@
 //! Scheduled tasks through the Task Scheduler COM API (ITaskService): no hidden PowerShell or schtasks.exe children,
 //! which antivirus heuristics read as malware persistence (#519, #546, #603).
 use std::path::Path;
-use windows::Win32::Foundation::{VARIANT_FALSE, VARIANT_TRUE};
 use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx};
 use windows::Win32::System::TaskScheduler::{ITaskFolder, ITaskService, TASK_CREATE_OR_UPDATE, TASK_LOGON_INTERACTIVE_TOKEN, TASK_LOGON_SERVICE_ACCOUNT, TaskScheduler};
 use windows::Win32::System::Variant::VARIANT;
@@ -84,11 +83,6 @@ pub fn run(name: &str) -> Result<(), String> {
 /// Removes a task; a missing one is not an error worth reporting (callers ignore the result).
 pub fn delete(name: &str) -> Result<(), String> {
     unsafe { root()?.DeleteTask(&BSTR::from(name), 0) }.map_err(|e| format!("task {name}: {e}"))
-}
-
-/// Enables or disables a task without changing its definition.
-pub fn set_enabled(name: &str, on: bool) -> Result<(), String> {
-    unsafe { root()?.GetTask(&BSTR::from(name)).and_then(|t| t.SetEnabled(if on { VARIANT_TRUE } else { VARIANT_FALSE })) }.map_err(|e| format!("task {name}: {e}"))
 }
 
 #[cfg(test)]
