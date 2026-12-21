@@ -390,8 +390,6 @@ pub(super) fn pages() -> Vec<Page> {
                     Row::Info(t!("Сборка", "Build", ja: "ビルド", pt: "Compilação", zh: "内部版本", es: "Compilación", fr: "Numéro de build", tr: "Derleme", tw: "組建", ko: "빌드").into(), reg("CurrentBuild")),
                     head("WinRust"),
                     Row::Info(t!("Версия", "Version", ja: "バージョン", pt: "Versão", zh: "版本", es: "Versión", tr: "Versiyon", tw: "版本", ko: "버전").into(), winrust_version()),
-                    Row::Switch(t!("Автообновление", "Auto-update", ja: "自動更新", pt: "Atualização automática", zh: "自动更新", tw: "自動更新", ko: "자동 업데이트").into(), winrust_autoupdate_on, Op::WinRustAutoUpdate),
-                    Row::Item(t!("Проверить обновления WinRust", "Check for WinRust updates", ja: "WinRust の更新を確認", pt: "Procurar atualizações do WinRust", zh: "检查 WinRust 更新", es: "Buscar actualizaciones de WinRust", de: "Nach WinRust-Updates suchen", fr: "Rechercher des mises à jour de WinRust", tr: "WinRust güncellemelerini denetle", tw: "檢查 WinRust 更新", ko: "WinRust 업데이트 확인").into(), t!("нужны права администратора", "needs administrator rights", ja: "管理者権限が必要です", pt: "requer direitos de administrador", zh: "需要管理员权限", es: "necesita permisos de administrador", de: "erfordert Administratorrechte", fr: "droits d’administrateur requis", tr: "yönetici izni gerekiyor", tw: "需要系統管理員權限", ko: "관리자 권한 필요").into(), Cmd::WinRustUpdate),
                 ]);
                 rows
             },
@@ -406,45 +404,6 @@ fn topbar_installed() -> bool {
 
 pub(super) fn winrust_version() -> String {
     winrust_common::install::installed_version().unwrap_or_else(|| "-".into())
-}
-
-pub(super) fn winrust_autoupdate_on() -> Option<bool> {
-    winrust_common::install::autoupdate_state()
-}
-
-pub(super) fn set_winrust_autoupdate(on: bool) {
-    run_winrust(if on { "autoupdate on" } else { "autoupdate off" });
-}
-
-/// The installed WinRust.exe with `args`, elevated.
-pub(super) fn run_winrust(args: &'static str) {
-    let exe = winrust_common::install::self_exe();
-    if !exe.is_file() {
-        return;
-    }
-    std::thread::spawn(move || {
-        use windows_sys::Win32::{
-            System::Threading::{INFINITE, WaitForSingleObject},
-            UI::Shell::{SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW, ShellExecuteExW},
-        };
-        let verb = wide("runas");
-        let file = wide(&exe.to_string_lossy());
-        let args = wide(args);
-        let mut sei: SHELLEXECUTEINFOW = unsafe { std::mem::zeroed() };
-        sei.cbSize = size_of::<SHELLEXECUTEINFOW>() as u32;
-        sei.fMask = SEE_MASK_NOCLOSEPROCESS;
-        sei.lpVerb = verb.as_ptr();
-        sei.lpFile = file.as_ptr();
-        sei.lpParameters = args.as_ptr();
-        sei.nShow = SW_HIDE;
-        if unsafe { ShellExecuteExW(&mut sei) } != 0 && !sei.hProcess.is_null() {
-            unsafe {
-                WaitForSingleObject(sei.hProcess, INFINITE);
-                CloseHandle(sei.hProcess);
-            }
-        }
-        ping();
-    });
 }
 
 #[cfg(test)]

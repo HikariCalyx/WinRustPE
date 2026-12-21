@@ -1261,17 +1261,37 @@ pub fn set_custom_ui_font(face: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// The proportional UI font: explicit WinRust Settings font, else a user's `FontSubstitutes["Segoe UI"]` override,
-/// else Windows 11's Segoe UI Variable where it is installed, else Segoe UI.
+/// The default UI face of the languages Segoe UI has no glyphs for: simplified Chinese Microsoft YaHei UI, traditional
+/// Chinese Microsoft JhengHei UI, Japanese Yu Gothic UI, Korean Malgun Gothic. None for the others, and for a PC (WinPE, Server
+/// Core) that does not have the font.
+pub fn language_face(lang: crate::Lang) -> Option<&'static str> {
+    static HAVE: std::sync::OnceLock<[bool; 4]> = std::sync::OnceLock::new();
+    let have = HAVE.get_or_init(|| [font_file("msyh.ttc"), font_file("msjh.ttc"), font_file("YuGothR.ttc"), font_file("malgun.ttf")]);
+    let (i, face) = match lang {
+        crate::Lang::Zh => (0, "Microsoft YaHei UI"),
+        crate::Lang::ZhTw => (1, "Microsoft JhengHei UI"),
+        crate::Lang::Ja => (2, "Yu Gothic UI"),
+        crate::Lang::Ko => (3, "Malgun Gothic"),
+        _ => return None,
+    };
+    have[i].then_some(face)
+}
+
+/// The proportional UI font: explicit WinRust Settings font, else a user's `FontSubstitutes["Segoe UI"]` override, else the
+/// language's own face (`language_face`), else Windows 11's Segoe UI Variable where it is installed, else Segoe UI.
 pub fn sans_face() -> &'static str {
     if let Some(custom) = custom_ui_font() {
         return intern_face(&custom);
     }
+    if let Some(sub) = system_font_substitute() {
+        return sub;
+    }
+    if let Some(face) = language_face(crate::lang()) {
+        return face;
+    }
     static F: std::sync::OnceLock<&str> = std::sync::OnceLock::new();
     F.get_or_init(|| {
-        if let Some(sub) = system_font_substitute() {
-            sub
-        } else if font_file("SegUIVar.ttf") {
+        if font_file("SegUIVar.ttf") {
             "Segoe UI Variable Text"
         } else {
             "Segoe UI"
@@ -1293,6 +1313,9 @@ pub fn mac_face() -> &'static str {
     }
     if let Some(sub) = system_font_substitute() {
         return sub;
+    }
+    if let Some(face) = language_face(crate::lang()) {
+        return face; // Inter has no CJK glyphs
     }
     static F: std::sync::OnceLock<&str> = std::sync::OnceLock::new();
     F.get_or_init(|| {

@@ -52,7 +52,6 @@ fn install_preview(args: Result<Vec<&str>, ()>) -> i32 {
 //   plugin-launcher uninstall <plugin>
 //   plugin-launcher rollback --yes
 //   plugin-launcher try [minutes]           (the bar for a while from a temporary folder, then everything as it was)
-//   plugin-launcher autoupdate               (what the WinRust-update task runs as SYSTEM: src/update)
 // Exit code 0 = done, 1 = failed, 2 = bad arguments or --yes missing. Run it from an elevated terminal: the manifest
 // demands admin, and from a normal one Windows opens a separate elevated console whose output is lost.
 
@@ -169,22 +168,6 @@ pub(crate) fn cli(args: &[String]) -> i32 {
             Some(i) if !(PLUGINS[i].installed)() => return { say(&tf!("{n} не установлен", "{n} is not installed", ja: "{n} はインストールされていません", pt: "{n} não está instalado", zh: "{n} 未安装", es: "{n} no está instalado", de: "{n} ist nicht installiert", fr: "{n} n’est pas installé", tr: "{n} inik değil", tw: "{n} 尚未安裝", ko: "{n}은(는) 설치되어 있지 않습니다")); 0 },
             Some(i) => uninstall_plugin(i),
         },
-        ["autoupdate"] => autoupdate(false),
-        ["autoupdate", "apply"] => autoupdate_apply(),
-        // Settings > About > Check for updates: the answer in a box, the caller has no console
-        ["autoupdate", "now"] => {
-            let r = autoupdate(true);
-            let text = match &r {
-                Ok(m) if m.is_empty() => t!("Всё актуально", "Up to date", ja: "最新です", pt: "Atualizado", zh: "已是最新", es: "Al día", de: "Auf dem neuesten Stand", fr: "À jour", tr: "Güncel", tw: "已是最新版本", ko: "최신 상태입니다").to_string(),
-                Ok(m) | Err(m) => m.clone(),
-            };
-            let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
-            let icon = if r.is_ok() { MB_ICONINFORMATION } else { MB_ICONWARNING };
-            unsafe { MessageBoxW(std::ptr::null_mut(), wide(&text).as_ptr(), wide("WinRustPE").as_ptr(), icon) };
-            r
-        }
-        ["autoupdate", "on"] => set_autoupdate(true),
-        ["autoupdate", "off"] => set_autoupdate(false),
         ["try", rest @ ..] if rest.len() <= 1 => match minutes(rest.first().copied()) {
             Some(m) => trial(m),
             None => return { say(usage); 2 },

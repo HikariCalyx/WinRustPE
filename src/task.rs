@@ -14,8 +14,6 @@ pub enum When {
     Logon,
     /// Only when something runs it (rtaskmgr re-launching itself elevated): parallel instances allowed.
     OnDemand,
-    /// 5 minutes after boot and daily around noon, only with a network (the SYSTEM auto-updater).
-    BootAndDaily,
 }
 
 /// Who it runs as: a user's SID with their interactive token, or None for SYSTEM.
@@ -40,7 +38,6 @@ impl Task<'_> {
             (When::Logon, Some(u)) => format!("<LogonTrigger><UserId>{u}</UserId></LogonTrigger>"),
             (When::Logon, None) => "<LogonTrigger/>".into(),
             (When::OnDemand, _) => String::new(),
-            (When::BootAndDaily, _) => "<BootTrigger><Delay>PT5M</Delay></BootTrigger><CalendarTrigger><StartBoundary>2000-01-01T12:00:00</StartBoundary><RandomDelay>PT4H</RandomDelay><ScheduleByDay><DaysInterval>1</DaysInterval></ScheduleByDay></CalendarTrigger>".into(),
         };
         let principal = match &user {
             Some(u) => format!("<UserId>{u}</UserId><LogonType>InteractiveToken</LogonType>"),
@@ -51,7 +48,6 @@ impl Task<'_> {
         let (instances, limit, extra) = match self.when {
             When::OnDemand => ("Parallel", "PT0S", ""),
             When::Logon => ("IgnoreNew", "PT0S", ""),
-            When::BootAndDaily => ("IgnoreNew", "PT30M", "<StartWhenAvailable>true</StartWhenAvailable><RunOnlyIfNetworkAvailable>true</RunOnlyIfNetworkAvailable>"),
         };
         let args = if self.args.is_empty() { String::new() } else { format!("<Arguments>{}</Arguments>", esc(self.args)) };
         format!(
@@ -107,9 +103,9 @@ mod tests {
         assert!(x.contains("<LogonTrigger><UserId>S-1-5-21-1</UserId></LogonTrigger>"));
         assert!(x.contains("<LogonType>InteractiveToken</LogonType><RunLevel>LeastPrivilege</RunLevel>"));
         assert!(x.contains("<Priority>4</Priority>"));
-        let u = Task { name: "u", exe: Path::new(r"C:\u.exe"), args: "", user: None, highest: true, when: When::BootAndDaily }.xml();
+        let u = Task { name: "u", exe: Path::new(r"C:\u.exe"), args: "", user: None, highest: true, when: When::Logon }.xml();
         assert!(u.contains("<UserId>S-1-5-18</UserId><RunLevel>HighestAvailable</RunLevel>"));
-        assert!(u.contains("<RunOnlyIfNetworkAvailable>true</RunOnlyIfNetworkAvailable>") && !u.contains("<Arguments>"));
+        assert!(!u.contains("<Arguments>"));
         let d = Task { name: "d", exe: Path::new(r"C:\d.exe"), args: "", user: Some("S-1-5-21-1"), highest: true, when: When::OnDemand }.xml();
         assert!(d.contains("<Triggers></Triggers>") && d.contains("<MultipleInstancesPolicy>Parallel</MultipleInstancesPolicy>"));
     }
