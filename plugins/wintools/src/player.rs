@@ -13,7 +13,7 @@ use windows::{
 };
 use windows_sys::Win32::{
     Graphics::Gdi::*,
-    System::LibraryLoader::GetModuleHandleW,
+    System::LibraryLoader::{GetModuleHandleW, LoadLibraryW},
     UI::Shell::{DragAcceptFiles, DragFinish, DragQueryFileW, HDROP},
 };
 use winrust_common::{
@@ -386,7 +386,21 @@ fn geom() -> Geom {
     GEOM.with_borrow(|g| *g)
 }
 
+/// Media Foundation's player is missing on WinPE and Server Core without the feature. mfplay.dll is delay-loaded (build.rs):
+/// ask first, since calling into a missing delay-loaded DLL raises an exception instead of returning an error.
+fn mfplay_present() -> bool {
+    static OK: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *OK.get_or_init(|| unsafe { !LoadLibraryW(w("mfplay.dll").as_ptr()).is_null() })
+}
+
+fn no_mfplay() -> &'static str {
+    t!("Медиаплеер недоступен: в этой системе нет Media Foundation (mfplay.dll)", "The player is unavailable: this system has no Media Foundation (mfplay.dll)", ja: "プレーヤーを使用できません: このシステムには Media Foundation (mfplay.dll) がありません", zh: "播放器不可用：此系统没有 Media Foundation (mfplay.dll)", tw: "播放器無法使用：此系統沒有 Media Foundation (mfplay.dll)", ko: "플레이어를 사용할 수 없습니다. 이 시스템에 Media Foundation(mfplay.dll)이 없습니다")
+}
+
 fn open(h: HWND, p: PathBuf) {
+    if !mfplay_present() {
+        return info(h, no_mfplay());
+    }
     let Ok(p) = std::path::absolute(&p) else { return };
     if let Some(old) = PLAYER.take() {
         unsafe {
@@ -1381,6 +1395,10 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
 }
 
 pub fn run(path: Option<PathBuf>) {
+    if !mfplay_present() {
+        msg_box(std::ptr::null_mut(), no_mfplay(), windows_sys::Win32::UI::WindowsAndMessaging::MB_ICONERROR);
+        return;
+    }
     unsafe {
         let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
     }
