@@ -180,7 +180,7 @@ pub(crate) fn cli(args: &[String]) -> i32 {
             };
             let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
             let icon = if r.is_ok() { MB_ICONINFORMATION } else { MB_ICONWARNING };
-            unsafe { MessageBoxW(std::ptr::null_mut(), wide(&text).as_ptr(), wide("WinRust").as_ptr(), icon) };
+            unsafe { MessageBoxW(std::ptr::null_mut(), wide(&text).as_ptr(), wide("WinRustPE").as_ptr(), icon) };
             r
         }
         ["autoupdate", "on"] => set_autoupdate(true),
