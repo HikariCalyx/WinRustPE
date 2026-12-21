@@ -11,7 +11,7 @@ use windows_sys::Win32::{
     Foundation::*,
     NetworkManagement::Rras::*,
     Networking::WinInet::{INTERNET_OPTION_REFRESH, INTERNET_OPTION_SETTINGS_CHANGED, InternetSetOptionW},
-    System::Registry::{HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE},
+    System::Registry::HKEY_CURRENT_USER,
 };
 
 fn utf16(s: &[u16]) -> String {
@@ -614,158 +614,6 @@ mod night_ramp_tests {
     }
 }
 
-// ---- installed programs ----
-
-#[derive(Clone)]
-pub struct App {
-    pub name: String,
-    pub search_name: String,
-    pub version: String,
-    pub uninstall: String,
-    pub date: String, // "YYYYMMDD", empty when the program did not say
-    pub kb: u32,
-    /// (file, index) of the program's icon, as Windows' own list finds it; None: the generic program icon.
-    pub icon: Option<(String, i32)>,
-}
-
-/// `%NAME%` replaced by the environment variable; an unknown one is left as it is.
-fn expand(s: &str) -> String {
-    let (mut out, mut rest) = (String::new(), s);
-    while let Some(a) = rest.find('%') {
-        let Some(b) = rest[a + 1..].find('%') else { break };
-        let name = &rest[a + 1..a + 1 + b];
-        match std::env::var(name) {
-            Ok(v) if !name.is_empty() => {
-                out.push_str(&rest[..a]);
-                out.push_str(&v);
-            }
-            _ => out.push_str(&rest[..a + 2 + b]),
-        }
-        rest = &rest[a + 2 + b..];
-    }
-    out.push_str(rest);
-    out
-}
-
-/// "path,index" split at a trailing integer; a comma inside a folder name is no index.
-fn split_index(s: &str) -> (&str, &str) {
-    match s.rsplit_once(',') {
-        Some((p, i)) if i.trim().parse::<i32>().is_ok() => (p, i),
-        _ => (s, ""),
-    }
-}
-
-/// A DisplayIcon or ProductIcon value: a path, quoted or not, optionally followed by ",index" (negative: a resource id),
-/// also written with the index inside the quotes.
-pub fn icon_spec(s: &str) -> Option<(String, i32)> {
-    let s = s.trim();
-    let (path, rest) = if let Some(q) = s.strip_prefix('"') {
-        let end = q.find('"')?;
-        let after = q[end + 1..].trim().trim_start_matches(',');
-        if after.trim().is_empty() { split_index(&q[..end]) } else { (&q[..end], after) }
-    } else {
-        split_index(s)
-    };
-    let index = rest.trim().parse().unwrap_or(0);
-    let path = expand(path.trim());
-    (!path.is_empty()).then_some((path, index))
-}
-
-/// The exe an uninstall command starts, unless it is a generic host (msiexec, rundll32 ...) whose icon says nothing.
-pub fn uninstaller_exe(cmd: &str) -> Option<String> {
-    let c = cmd.trim();
-    let exe = if let Some(q) = c.strip_prefix('"') {
-        &q[..q.find('"')?]
-    } else {
-        &c[..c.to_ascii_lowercase().find(".exe")? + 4]
-    };
-    let name = Path::new(exe).file_name()?.to_string_lossy().to_ascii_lowercase();
-    if ["msiexec.exe", "rundll32.exe", "cmd.exe", "powershell.exe", "wscript.exe", "cscript.exe"].contains(&name.as_str()) {
-        return None;
-    }
-    Some(expand(exe))
-}
-
-/// Windows Installer's packed form of a product code ({GUID}): the key name under Installer\Products.
-pub fn packed_guid(code: &str) -> Option<String> {
-    let h: Vec<char> = code.trim_start_matches('{').trim_end_matches('}').chars().filter(|&c| c != '-').collect();
-    if h.len() != 32 || !h.iter().all(char::is_ascii_hexdigit) || code.len() != 38 {
-        return None;
-    }
-    let mut s: String = [0..8, 8..12, 12..16].into_iter().flat_map(|r| h[r].iter().rev().copied().collect::<Vec<_>>()).collect();
-    for i in (16..32).step_by(2) {
-        s.push(h[i + 1]);
-        s.push(h[i]);
-    }
-    Some(s.to_ascii_uppercase())
-}
-
-/// The icon Windows' list shows: DisplayIcon, else the icon an MSI package registered, else the uninstaller's own.
-fn app_icon(root: HKEY, key: &str, sub: &str, cmd: &str) -> Option<(String, i32)> {
-    let msi = || {
-        let p = packed_guid(sub)?;
-        sys::string_long(HKEY_LOCAL_MACHINE, &format!(r"SOFTWARE\Classes\Installer\Products\{p}"), "ProductIcon")
-            .or_else(|| sys::string_long(HKEY_CURRENT_USER, &format!(r"Software\Microsoft\Installer\Products\{p}"), "ProductIcon"))
-    };
-    // a source whose file is missing gives way to the next one; network paths are skipped, so that drawing the list
-    // never waits for a share that is offline
-    let usable = |(f, i): (String, i32)| (!f.starts_with(r"\\") && Path::new(&f).is_file()).then_some((f, i));
-    sys::string_long(root, key, "DisplayIcon")
-        .and_then(|s| icon_spec(&s))
-        .and_then(usable)
-        .or_else(|| msi().and_then(|s| icon_spec(&s)).and_then(usable))
-        .or_else(|| uninstaller_exe(cmd).map(|e| (e, 0)).and_then(usable))
-}
-
-/// The programs of the classic list (HKLM 64/32-bit and HKCU), by name; components and updates are left out.
-pub fn programs() -> Vec<App> {
-    use windows_sys::Win32::System::Registry::{KEY_QUERY_VALUE, RegCloseKey, RegOpenKeyExW};
-    // Read all fields through one handle per program, including early exits for hidden entries.
-    struct Key(HKEY);
-    impl Drop for Key {
-        fn drop(&mut self) { unsafe { RegCloseKey(self.0) }; }
-    }
-    let base = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall";
-    let wow = r"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall";
-    let mut out: Vec<App> = vec![];
-    for (root, path) in [(HKEY_LOCAL_MACHINE, base), (HKEY_LOCAL_MACHINE, wow), (HKEY_CURRENT_USER, base)] {
-        for sub in sys::subkeys(root, path) {
-            let mut h = null_mut();
-            let path = wide(&format!(r"{path}\{sub}"));
-            if unsafe { RegOpenKeyExW(root, path.as_ptr(), 0, KEY_QUERY_VALUE, &mut h) } != ERROR_SUCCESS { continue; }
-            let key = Key(h);
-            let Some(name) = sys::string_long(key.0, "", "DisplayName").filter(|n| !n.trim().is_empty()) else { continue };
-            let Some(cmd) = sys::string_long(key.0, "", "UninstallString").filter(|c| !c.trim().is_empty()) else { continue };
-            if sys::dword(key.0, "", "SystemComponent") == Some(1) || sys::string_long(key.0, "", "ParentKeyName").is_some() {
-                continue;
-            }
-            if !out.iter().any(|a| a.name == name) {
-                let icon = app_icon(key.0, "", &sub, &cmd);
-                out.push(App { date: sys::string(key.0, "", "InstallDate").unwrap_or_default(), kb: sys::dword(key.0, "", "EstimatedSize").unwrap_or(0), version: sys::string_long(key.0, "", "DisplayVersion").unwrap_or_default(), search_name: name.to_lowercase(), name, uninstall: cmd, icon });
-            }
-        }
-    }
-    out.sort_by(|a, b| a.search_name.cmp(&b.search_name));
-    out
-}
-
-/// Starts a program's own uninstaller (the command line it registered, as Windows' own list does).
-pub fn uninstall(cmd: &str) -> bool {
-    use windows_sys::Win32::System::Threading::*;
-    unsafe {
-        let mut si: STARTUPINFOW = std::mem::zeroed();
-        si.cb = size_of::<STARTUPINFOW>() as u32;
-        let mut pi: PROCESS_INFORMATION = std::mem::zeroed();
-        let mut line = wide(cmd);
-        if CreateProcessW(null(), line.as_mut_ptr(), null(), null(), 0, 0, null(), null(), &si, &mut pi) == 0 {
-            return false;
-        }
-        CloseHandle(pi.hThread);
-        CloseHandle(pi.hProcess);
-        true
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -807,36 +655,6 @@ mod tests {
         assert_eq!(std::fs::read_dir(&d).unwrap().count(), 0);
         std::fs::remove_dir(&d).unwrap();
     }
-
-    #[test]
-    fn program_icons_are_read_like_windows_list() {
-        let s = |p: &str, i| Some((p.to_string(), i));
-        assert_eq!(icon_spec(r"C:\Apps\a.exe"), s(r"C:\Apps\a.exe", 0));
-        assert_eq!(icon_spec(r"C:\Apps\a.exe,3"), s(r"C:\Apps\a.exe", 3));
-        assert_eq!(icon_spec(r#""C:\Program Files\b\b.exe",-101"#), s(r"C:\Program Files\b\b.exe", -101));
-        assert_eq!(icon_spec(r#""C:\Program Files\b\b.ico""#), s(r"C:\Program Files\b\b.ico", 0));
-        assert_eq!(icon_spec(r"C:\a,b\c.ico"), s(r"C:\a,b\c.ico", 0)); // a comma in a folder name is no index
-        assert_eq!(icon_spec(r"%RS_ICON_TEST_UNSET%\x.ico"), s(r"%RS_ICON_TEST_UNSET%\x.ico", 0));
-        assert_eq!(icon_spec(r#""C:\Apps\a.exe,2""#), s(r"C:\Apps\a.exe", 2)); // the index inside the quotes
-        assert_eq!(icon_spec("  "), None);
-        assert!(!expand("%SystemRoot%").contains('%'));
-    }
-
-    #[test]
-    fn the_uninstaller_icon_is_used_only_for_its_own_exe() {
-        assert_eq!(uninstaller_exe(r#""C:\Program Files\EqualizerAPO\Uninstall.exe""#).as_deref(), Some(r"C:\Program Files\EqualizerAPO\Uninstall.exe"));
-        assert_eq!(uninstaller_exe(r"C:\Apps\x\unins000.EXE /SILENT").as_deref(), Some(r"C:\Apps\x\unins000.EXE"));
-        assert_eq!(uninstaller_exe("MsiExec.exe /X{1D8E6291-B0D5-35EC-8441-6616F567A0F7}"), None);
-        assert_eq!(uninstaller_exe(r"rundll32.exe C:\x.dll,Uninstall"), None);
-        assert_eq!(uninstaller_exe("uninstall"), None);
-    }
-
-    #[test]
-    fn msi_product_codes_pack_like_windows_installer() {
-        assert_eq!(packed_guid("{90120000-0030-0000-0000-0000000FF1CE}").as_deref(), Some("00002109030000000000000000F01FEC"));
-        assert_eq!(packed_guid("WinRust"), None);
-        assert_eq!(packed_guid("{90120000-0030-0000-0000-0000000FF1C}"), None);
-    }
 }
 
 #[cfg(test)]
@@ -844,11 +662,10 @@ mod live {
     use super::*;
 
     #[test]
-    #[ignore] // prints this machine's VPNs, programs and proxy: cargo test -p rust-settings live -- --ignored --nocapture
+    #[ignore] // prints this machine's VPNs and proxy: cargo test -p rust-settings live -- --ignored --nocapture
     fn print_system() {
         println!("vpns: {:?}", vpns());
         println!("proxy: {} | pac: {}", proxy_text(), pac_text());
-        println!("programs: {}", programs().len());
         println!("bin: {} bytes, night: {}", bin_bytes(), night_text());
     }
 }

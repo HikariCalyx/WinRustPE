@@ -859,7 +859,7 @@ unsafe fn draw_start_footer(dc: HDC, w: i32, h: i32, f_glyph: HFONT, f_small: HF
         match CONFIRM.get() {
             p @ 0..=4 => crate::power_question(p as u8).to_string(),
             _ if !note.is_empty() => note,
-            _ => std::env::var("USERNAME").unwrap_or_default(),
+            _ => String::new(),
         }
     };
     let (room, ink) = if asks_power() { (274, pal().text) } else { (16 + 44 * n + 8, pal().dim) }; // what the buttons take

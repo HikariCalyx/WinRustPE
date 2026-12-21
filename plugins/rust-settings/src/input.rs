@@ -25,9 +25,6 @@ pub(super) fn click(x: i32, y: i32, cw: i32) -> Option<Act> {
         if x >= b.left && x < b.right && y >= b.top && y < b.bottom {
             return Some(Act::Home);
         }
-        if a.page == SECURITY_PAGE && security::is_home() {
-            return security::card_at(cw, a.dpi, a.scroll, x, y).map(Act::SecCard);
-        }
         let rows = &a.pages.get(a.page)?.rows;
         match rows.get(row_at_scrolled(a, y)?)? {
             Row::Cycle(_, _, op) if listed(*op) => Some(Act::Pick(*op, row_at_scrolled(a, y)?)),
@@ -47,7 +44,6 @@ pub(super) fn click(x: i32, y: i32, cw: i32) -> Option<Act> {
             }
             Row::Wifi(n, _) => Some(Act::Wifi(n.clone())),
             Row::Menu(e) => Some(Act::Menu(e.clsid.clone(), !e.on)),
-            Row::Optional(id, ..) => Some(Act::Cmd(Cmd::PickUpdate(id.clone()))),
             Row::Adapter(ad, _) => Some(Act::Adapter(ad.name.clone())),
             Row::Switch(_, _, op) => Some(Act::Do(*op)),
             Row::Info(..) | Row::Header(_) => None,
@@ -106,8 +102,6 @@ pub(super) unsafe fn display_or_mute(_hwnd: HWND, op: Op) {
                 hotspot::set(!on, ping);
             }
         }
-        Op::LiveScreen | Op::LiveVolume | Op::LiveSpeed | Op::LiveFit | Op::LivePause => live::change(op),
-        Op::FwDomain | Op::FwPrivate | Op::FwPublic | Op::SmartScreen | Op::Pua | Op::EdgeSmartScreen | Op::EdgePua | Op::Cfa | Op::MemoryIntegrity => security::toggle(op),
         Op::HotName => unsafe { open_prompt(_hwnd, Prompt::HotName) },
         Op::HotPass => unsafe { open_prompt(_hwnd, Prompt::HotPass) },
         Op::Proxy => unsafe { open_prompt(_hwnd, Prompt::Proxy(false)) },
@@ -138,18 +132,14 @@ pub(super) fn note(s: String) {
 /// outside the borrow of the state: the Win32/COM calls that read them can run the window procedure (STA message pumping).
 pub(super) unsafe fn refresh_page(hwnd: HWND) {
     unsafe {
-        let (page, busy, mut apps) = APP.with_borrow_mut(|a| (a.page, a.pick.is_some() || a.drag.is_some() || a.arr.is_some(), a.apps.take()));
-        let (rows, layout) = if busy { (None, None) } else { (dynamic(page, &mut apps), (page == 0).then(display::layout)) };
+        let (page, busy) = APP.with_borrow(|a| (a.page, a.pick.is_some() || a.drag.is_some() || a.arr.is_some()));
+        let (rows, layout) = if busy { (None, None) } else { (dynamic(page), (page == 0).then(display::layout)) };
         APP.with_borrow_mut(|a| {
-            a.apps = apps;
             if let Some(l) = layout {
                 a.layout = l;
             }
             if let Some(rows) = rows {
                 if let Some(p) = a.pages.get_mut(page) {
-                    if page == SECURITY_PAGE {
-                        p.title = security::page_title();
-                    }
                     p.rows = rows;
                 }
                 a.hover = a.hover.filter(|&i| a.pages.get(a.page).is_some_and(|p| i < p.rows.len()));
@@ -164,25 +154,11 @@ pub(super) unsafe fn refresh_page(hwnd: HWND) {
 pub(super) unsafe fn goto(hwnd: HWND, i: usize) {
     unsafe {
         close_prompt(hwnd);
-        let search = GetDlgItem(hwnd, APP_SEARCH);
-        if !search.is_null() {
-            SetFocus(hwnd);
-            DestroyWindow(search);
-        }
         APP.with_borrow_mut(|a| {
             (a.pick, a.armed, a.focus) = (None, None, None);
             (a.page, a.scroll, a.hover, a.home) = (i, 0, None, false);
-            a.app_query.clear();
-            if i == APPS_PAGE {
-                a.apps = None; // read the programs again
-            }
-            if i == SECURITY_PAGE {
-                security::close_view();
-                security::forget();
-            }
         });
         match i {
-            APPS_PAGE => open_app_search(hwnd),
             NET_PAGE => {
                 wifi::scan();
                 hotspot::refresh(ping);
@@ -230,39 +206,18 @@ pub(super) fn tile_under(cw: i32, x: i32, y: i32) -> Option<usize> {
     APP.with_borrow(|a| if a.home { home::tile_at(a.pages.len(), cw, a.dpi, a.scroll, x, y) } else { None })
 }
 
-/// The page shrinks back into its tile (or returns from a Security sub-page to the card grid).
+/// The page shrinks back into its tile.
 pub(super) unsafe fn go_home(hwnd: HWND) {
     unsafe {
-        if APP.with_borrow(|a| !a.home && a.page == SECURITY_PAGE) && !security::is_home() {
-            security::close_view();
-            APP.with_borrow_mut(|a| { (a.scroll, a.hover, a.armed) = (0, None, None); });
-            refresh_page(hwnd);
-            InvalidateRect(hwnd, null(), 0);
-            return;
-        }
         close_prompt(hwnd);
-        let search = GetDlgItem(hwnd, APP_SEARCH);
-        if !search.is_null() {
-            SetFocus(hwnd);
-            DestroyWindow(search);
-        }
         let from = APP.with_borrow_mut(|a| {
             (a.pick, a.armed) = (None, None);
             (a.scroll, a.hover, a.home) = (0, None, true);
-            a.app_query.clear();
             a.page
         });
         home::FX.with_borrow_mut(|f| f.enter(Some((from, false))));
         InvalidateRect(hwnd, null(), 0);
     }
-}
-
-pub(super) fn once_more(label: &str) -> bool {
-    APP.with_borrow_mut(|a| {
-        let again = a.armed.as_deref() == Some(label);
-        a.armed = if again { None } else { Some(label.to_string()) };
-        again
-    })
 }
 
 /// What a click on an `Item` row does.
@@ -273,22 +228,6 @@ pub(super) unsafe fn run_cmd(hwnd: HWND, label: &str, cmd: Cmd) {
             SetTimer(hwnd, MSG_TIMER, MSG_MS, None);
         };
         match cmd {
-            // destructive ones need a second click on the same row
-            Cmd::Uninstall(c, _) => {
-                if once_more(label) {
-                    say(if ext::uninstall(&c) { tf!("Запущено удаление «{}»", "Uninstalling \"{}\"", ja: "「{}」をアンインストールしています", pt: "Desinstalando \"{}\"", zh: "正在卸载“{}”", es: "Desinstalando «{}»", de: "„{}“ wird deinstalliert", fr: "Désinstallation de « {} »", tr: "\"{}\" kaldırılıyor", tw: "正在解除安裝「{}」", ko: "\"{}\" 제거를 시작했습니다", label) } else { tf!("Не удалось запустить удаление «{}»", "Could not start uninstalling \"{}\"", ja: "「{}」のアンインストールを開始できませんでした", pt: "Não foi possível iniciar a desinstalação de \"{}\"", zh: "无法开始卸载“{}”", es: "No se pudo iniciar la desinstalación de «{}»", de: "Deinstallation von „{}“ konnte nicht gestartet werden", fr: "Impossible de démarrer la désinstallation de « {} »", tr: "\"{}\" kaldırma işlemi başlatılamadı", tw: "無法開始解除安裝「{}」", ko: "\"{}\" 제거를 시작하지 못했습니다", label) });
-                }
-            }
-            Cmd::Restore(path) => {
-                if once_more(label) {
-                    security::restore(path);
-                }
-            }
-            Cmd::RemoveExclusion(path) => {
-                if once_more(label) {
-                    security::remove_exclusion(path);
-                }
-            }
             // never removes: a second click used to unpair the headset someone was trying to connect (#768)
             Cmd::BtDevice(id) => {
                 if bt::state().paired.iter().any(|d| d.id == id && d.connected) {
@@ -343,48 +282,8 @@ pub(super) unsafe fn run_cmd(hwnd: HWND, label: &str, cmd: Cmd) {
         }
         Cmd::Wallpaper => {
                         if sys::pick_wallpaper(hwnd).is_ok() {
-                            winrust_common::live_wallpaper::off();
                             say(t!("Обои изменены", "Wallpaper changed", ja: "壁紙を変更しました", zh: "壁纸已更换", pt: "Plano de fundo alterado", es: "Fondo de pantalla cambiado", de: "Hintergrundbild geändert", fr: "Fond d’écran modifié", tr: "Duvar kâğıdı değiştirildi", tw: "桌布已變更", ko: "배경 화면을 변경했습니다").into());
                         }
-                    }
-                    Cmd::Video(v) => {
-                        if let Err(e) = live::play(Some(&v.path)) {
-                            say(e);
-                        }
-                    }
-                    Cmd::AddVideo => {
-                        if let Some(file) = sys::pick_file(hwnd, live::FILTER) {
-                            match live::add(std::path::Path::new(&file)) {
-                                Ok(()) => {
-                                    APP.with_borrow_mut(|a| a.pages = pages()); // the list has a new row
-                                    refresh_page(hwnd);
-                                }
-                                Err(e) => say(e),
-                            }
-                        }
-                    }
-                    Cmd::LiveOff => {
-                        if let Err(e) = live::play(None) {
-                            say(e);
-                        }
-                    }
-                    Cmd::Defender(args) => security::defender(args.iter().map(|a| a.to_string()).collect()),
-                    Cmd::ScanFolder => {
-                        if let Some(folder) = sys::pick_folder(hwnd) {
-                            security::defender(["-Scan", "-ScanType", "3", "-File"].iter().map(|a| a.to_string()).chain([folder]).collect());
-                        }
-                    }
-                    Cmd::DefenderUri(uri) => security::open_uri(hwnd, uri),
-                    Cmd::SecToggle(kind) => security::toggle_defender(hwnd, kind),
-                    Cmd::AddExclusion => {
-                        if let Some(folder) = sys::pick_folder(hwnd) {
-                            security::add_exclusion(folder);
-                        }
-                    }
-                    Cmd::DefaultApps => {
-                        use windows_sys::Win32::UI::Shell::ShellExecuteW;
-                        let (op, page) = (wide("open"), wide("ms-settings:defaultapps"));
-                        ShellExecuteW(null_mut(), op.as_ptr(), page.as_ptr(), null(), null(), SW_SHOWNORMAL);
                     }
                     Cmd::OpenShortcuts(tool) => {
                         if !winrust_common::shortcuts::open_tool(tool) {
@@ -414,20 +313,7 @@ pub(super) unsafe fn run_cmd(hwnd: HWND, label: &str, cmd: Cmd) {
                         }
                     }
                     Cmd::WinRustUpdate => run_winrust("autoupdate now"),
-                    Cmd::Check => {
-                        wu::check(ping);
-                        ping();
-                    }
-                    Cmd::AppsSort => {
-                        BY_DATE.fetch_xor(true, std::sync::atomic::Ordering::Relaxed);
-                        ping();
-                    }
-                    Cmd::Install | Cmd::InstallPicked => {
-                        wu::install(matches!(c, Cmd::InstallPicked), ping);
-                        ping();
-                    }
-                    Cmd::PickUpdate(id) => wu::pick(&id),
-                    Cmd::Uninstall(..) | Cmd::BtDevice(_) | Cmd::Restore(_) | Cmd::RemoveExclusion(_) => {}
+                    Cmd::BtDevice(_) => {}
                 }
             }
         }
@@ -457,8 +343,6 @@ pub(super) unsafe fn clamp_scroll(hwnd: HWND, by: i32) {
         APP.with_borrow_mut(|a| {
             let max = if a.home {
                 home::home_max_scroll(a.pages.len(), rc.right, rc.bottom, a.dpi.max(1))
-            } else if a.page == SECURITY_PAGE && security::is_home() {
-                security::home_max_scroll(rc.right, rc.bottom, a.dpi.max(1))
             } else {
                 max_scroll(a.pages.get(a.page).map_or(0, |p| p.rows.len()), rc.bottom * 96 / a.dpi.max(1))
             };

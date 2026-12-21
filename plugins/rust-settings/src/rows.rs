@@ -194,81 +194,6 @@ pub(super) fn bt_rows() -> Vec<Row> {
     rows
 }
 
-/// Version, size and install date, whatever of them the program registered (#357).
-pub(super) fn app_info(a: &ext::App) -> String {
-    let size = if a.kb == 0 { String::new() } else { format!("{:.1} MB", a.kb as f64 / 1024.0) };
-    let d = &a.date;
-    let date = if d.len() == 8 && d.bytes().all(|c| c.is_ascii_digit()) { format!("{}-{}-{}", &d[..4], &d[4..6], &d[6..]) } else { String::new() };
-    [a.version.clone(), size, date].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(" · ")
-}
-
-pub(super) fn filter_apps(a: &mut App, text: &str) {
-    a.app_query = text.trim().to_lowercase();
-    // A different app can now occupy the same row. Require a fresh confirmation.
-    (a.scroll, a.hover, a.armed) = (0, None, None);
-}
-
-pub(super) fn apps_rows(apps: &[ext::App], query: &str, by_date: bool) -> Vec<Row> {
-    let mut list: Vec<_> = apps.iter().filter(|a| query.is_empty() || a.search_name.contains(query)).collect();
-    let count = if query.is_empty() { apps.len().to_string() } else { format!("{} / {}", list.len(), apps.len()) };
-    let mut rows = vec![Row::Header(tf!("Установленные программы: {}", "Installed programs: {}", ja: "インストール済みのプログラム: {}", pt: "Programas instalados: {}", zh: "已安装程序：{}", es: "Programas instalados: {}", de: "Installierte Programme: {}", fr: "Programmes installés\u{00a0}: {}", tr: "Kurulu programlar: {}", tw: "已安裝程式：{}", ko: "설치된 프로그램: {}", count))];
-    let order = if by_date { t!("по дате установки", "install date", ja: "インストール日", pt: "data de instalação", zh: "安装日期", es: "fecha de instalación", de: "nach Installationsdatum", fr: "date d’installation", tr: "kurulum tarihi", tw: "安裝日期", ko: "설치 날짜순") } else { t!("по имени", "name", ja: "名前", pt: "nome", zh: "名称", es: "nombre", de: "nach Name", fr: "nom", tr: "ad", tw: "名稱", ko: "이름순") };
-    rows.push(Row::Item(t!("Приложения по умолчанию", "Default apps", ja: "既定のアプリ", pt: "Aplicativos padrão", zh: "默认应用", es: "Aplicaciones predeterminadas", de: "Standard-Apps", fr: "Applications par défaut", tr: "Varsayılan uygulamalar", tw: "預設應用程式", ko: "기본 앱").into(), t!("открыть параметры Windows", "open Windows Settings", ja: "Windows の設定を開く", pt: "abrir as Configurações do Windows", zh: "打开 Windows 设置", es: "abrir Configuración de Windows", de: "Windows-Einstellungen öffnen", fr: "ouvrir les paramètres Windows", tr: "Windows Ayarları'nı aç", tw: "開啟 Windows 設定", ko: "Windows 설정 열기").into(), Cmd::DefaultApps));
-    rows.push(Row::Item(t!("Сортировка", "Sort by", ja: "並べ替え", pt: "Classificar por", zh: "排序方式", es: "Ordenar por", de: "Sortieren nach", fr: "Trier par", tr: "Sırala", tw: "排序方式", ko: "정렬 기준").into(), order.into(), Cmd::AppsSort));
-    if list.is_empty() && !query.is_empty() {
-        rows.push(Row::Info(t!("Ничего не найдено", "No matching apps", ja: "該当するアプリはありません", pt: "Nenhum aplicativo encontrado", zh: "没有匹配的应用", es: "No se encontraron aplicaciones", de: "Keine passenden Apps", fr: "Aucune application trouvée", tr: "Eşleşen uygulama yok", tw: "沒有符合的應用程式", ko: "일치하는 앱 없음").into(), String::new()));
-    }
-    if by_date {
-        list.sort_by(|a, b| b.date.cmp(&a.date)); // newest first, undated last
-    }
-    rows.extend(list.into_iter().map(|a| Row::Item(a.name.clone(), app_info(a), Cmd::Uninstall(a.uninstall.clone(), a.icon.clone()))));
-    rows
-}
-
-pub(super) fn wu_rows() -> Vec<Row> {
-    let s = wu::state();
-    let found = s.found.clone().unwrap_or_default();
-    let status = match (&s.busy, &s.found) {
-        (Some(b), _) => b.clone(),
-        (_, None) => t!("Ещё не проверялось", "Not checked yet", ja: "まだ確認していません", pt: "Ainda não verificado", zh: "尚未检查", es: "Aún sin comprobar", de: "Noch nicht geprüft", fr: "Pas encore vérifié", tr: "Henüz kontrol edilmedi", tw: "尚未檢查", ko: "아직 확인하지 않음").into(),
-        (_, Some(_)) if wu::available(&found) == 0 => t!("Всё установлено", "Up to date", ja: "最新の状態です", pt: "Atualizado", zh: "已是最新", es: "Al día", de: "Auf dem neuesten Stand", fr: "À jour", tr: "Güncel", tw: "已是最新狀態", ko: "최신 상태").into(),
-        (_, Some(_)) => tf!("Доступно обновлений: {}", "Updates available: {}", ja: "利用可能な更新プログラム: {}", pt: "Atualizações disponíveis: {}", zh: "可用更新：{}", es: "Actualizaciones disponibles: {}", de: "Verfügbare Updates: {}", fr: "Mises à jour disponibles\u{00a0}: {}", tr: "Mevcut güncellemeler: {}", tw: "有可用更新：{}", ko: "사용 가능한 업데이트: {}", wu::available(&found)),
-    };
-    let mut rows = vec![Row::Header(t!("Центр обновления Windows", "Windows Update", ko: "Windows 업데이트", ja: "Windows Update", pt: "Windows Update", zh: "Windows 更新", tw: "Windows Update").into()), Row::Info(t!("Состояние", "Status", ja: "状態", pt: "Status", zh: "状态", es: "Estado", fr: "État", tr: "Durum", tw: "狀態", ko: "상태").into(), status)];
-    if !s.note.is_empty() {
-        rows.push(Row::Info(t!("Результат", "Result", ja: "結果", pt: "Resultado", zh: "结果", es: "Resultado", de: "Ergebnis", fr: "Résultat", tr: "Sonuç", tw: "結果", ko: "결과").into(), s.note.clone()));
-    }
-    for f in found.iter().filter(|f| !f.optional).take(30) {
-        rows.push(Row::Info(t!("Обновление", "Update", ja: "更新", pt: "Atualizar", zh: "更新", es: "Actualizar", fr: "Mettre à jour", tr: "Güncelle", tw: "更新", ko: "업데이트").into(), f.title.clone()));
-    }
-    let idle = s.busy.is_none();
-    if idle {
-        rows.push(Row::Item(t!("Проверить наличие обновлений", "Check for updates", ja: "更新プログラムのチェック", pt: "Verificar atualizações", zh: "检查更新", es: "Buscar actualizaciones", de: "Nach Updates suchen", fr: "Rechercher des mises à jour", tr: "Güncellemeleri denetle", tw: "檢查更新", ko: "업데이트 확인").into(), String::new(), Cmd::Check));
-        if wu::available(&found) > 0 {
-            rows.push(Row::Item(t!("Скачать и установить", "Download and install", ja: "ダウンロードしてインストール", pt: "Baixar e instalar", zh: "下载并安装", es: "Descargar e instalar", de: "Herunterladen und installieren", fr: "Télécharger et installer", tr: "İndir ve yükle", tw: "下載並安裝", ko: "다운로드 및 설치").into(), t!("нужны права администратора", "needs administrator rights", ja: "管理者権限が必要です", pt: "requer direitos de administrador", zh: "需要管理员权限", es: "necesita permisos de administrador", de: "erfordert Administratorrechte", fr: "droits d’administrateur requis", tr: "yönetici izni gerekiyor", tw: "需要系統管理員權限", ko: "관리자 권한 필요").into(), Cmd::Install));
-        }
-    }
-    // the optional ones, as the Settings app's "Optional updates": nothing is picked until the user picks it
-    let group = |driver: bool| found.iter().filter(move |f| f.optional && f.driver == driver);
-    for (driver, name) in [(true, t!("Обновления драйверов", "Driver updates", ja: "ドライバー更新プログラム", pt: "Atualizações de driver", zh: "驱动程序更新", tw: "驅動程式更新", ko: "드라이버 업데이트")), (false, t!("Другие обновления", "Other updates", ja: "その他の更新プログラム", pt: "Outras atualizações", zh: "其他更新", tw: "其他更新", ko: "기타 업데이트"))] {
-        let n = group(driver).count();
-        if n > 0 {
-            rows.push(Row::Header(format!("{name} ({n})")));
-            rows.extend(group(driver).take(30).map(|f| Row::Optional(f.id.clone(), f.title.clone(), s.picked.contains(&f.id))));
-        }
-    }
-    if idle && found.iter().any(|f| f.optional) {
-        let picked = s.picked.len();
-        let label = t!("Установить выбранные", "Install selected", ja: "選択した項目をインストール", pt: "Instalar selecionadas", zh: "安装所选更新", tw: "安裝所選更新", ko: "선택한 항목 설치");
-        rows.push(if picked == 0 {
-            Row::Info(label.into(), t!("отметьте нужные обновления", "select the updates you want", ja: "インストールする更新プログラムを選択してください", pt: "selecione as atualizações desejadas", zh: "选择要安装的更新", tw: "選取要安裝的更新", ko: "설치할 업데이트를 선택하세요").into())
-        } else {
-            Row::Item(label.into(), tf!("выбрано: {}", "selected: {}", ja: "選択: {}", pt: "selecionadas: {}", zh: "已选择：{}", tw: "已選取：{}", ko: "선택됨: {}", picked), Cmd::InstallPicked)
-        });
-    }
-    rows
-}
-
 pub(super) fn menu_rows() -> Vec<Row> {
     let list = menu::entries();
     let mut rows = vec![
@@ -317,20 +242,14 @@ pub(super) fn shortcuts_rows() -> Vec<Row> {
 }
 
 /// The rows of the pages that change by themselves; the others are built once.
-pub(super) fn dynamic(page: usize, apps: &mut Option<Vec<ext::App>>) -> Option<Vec<Row>> {
+pub(super) fn dynamic(page: usize) -> Option<Vec<Row>> {
     match page {
         0 => Some(display_rows()),
         1 => Some(sound_rows()),
         2 => Some(power_rows()),
         NET_PAGE => Some(network_rows()),
         BT_PAGE => Some(bt_rows()),
-        APPS_PAGE => {
-            let list = apps.get_or_insert_with(ext::programs);
-            Some(APP.with_borrow(|a| apps_rows(list, &a.app_query, BY_DATE.load(std::sync::atomic::Ordering::Relaxed))))
-        }
-        WU_PAGE => Some(wu_rows()),
         MENU_PAGE => Some(menu_rows()),
-        SECURITY_PAGE => Some(security::rows()),
         SHORTCUTS_PAGE => Some(shortcuts_rows()),
         _ => None,
     }
@@ -424,8 +343,6 @@ pub(super) fn pages() -> Vec<Page> {
         Page { title: t!("Питание и диски", "Power & storage", ja: "電源とストレージ", pt: "Energia e armazenamento", zh: "电源和存储", es: "Energía y almacenamiento", de: "Energie und Speicher", fr: "Alimentation et stockage", tr: "Güç ve depolama", tw: "電源與儲存空間", ko: "전원 및 저장소").into(), rows: power_rows() },
         Page { title: t!("Сеть", "Network", ja: "ネットワーク", pt: "Rede", zh: "网络", es: "Red", de: "Netzwerk", fr: "Réseau", tr: "Ağ", tw: "網路", ko: "네트워크").into(), rows: network_rows() },
         Page { title: "Bluetooth".into(), rows: bt_rows() },
-        Page { title: t!("Приложения", "Apps", ja: "アプリ", pt: "Apps", zh: "应用", es: "Aplicaciones", fr: "Applications", tr: "Uygulamalar", tw: "應用程式", ko: "앱").into(), rows: vec![] }, // read when the page opens
-        Page { title: t!("Центр обновления", "Windows Update", ja: "Windows Update", pt: "Windows Update", zh: "Windows 更新", tw: "Windows Update", ko: "Windows 업데이트").into(), rows: wu_rows() },
         Page {
             title: t!("Персонализация", "Personalization", ja: "個人用設定", pt: "Personalização", zh: "个性化", es: "Personalización", de: "Personalisierung", fr: "Personnalisation", tr: "Kişiselleştirme", tw: "個人化", ko: "개인 설정").into(),
             rows: {
@@ -451,12 +368,10 @@ pub(super) fn pages() -> Vec<Page> {
                     head(t!("Язык", "Language", ja: "言語", pt: "Idioma", zh: "语言", es: "Idioma", de: "Sprache", fr: "Langue", tr: "Dil", tw: "語言", ko: "언어")),
                 Row::Cycle(t!("Язык интерфейса", "Interface language", ja: "表示言語", pt: "Idioma da interface", zh: "界面语言", es: "Idioma de la interfaz", de: "Sprache der Oberfläche", fr: "Langue de l’interface", tr: "Arayüz dili", tw: "介面語言", ko: "인터페이스 언어").into(), lang_text, Op::UiLang),
                 ]);
-            rows.extend(live::rows());
                 rows
             },
         },
         Page { title: t!("Меню правой кнопки", "Right-click menu", ja: "右クリック メニュー", pt: "Menu do botão direito", zh: "右键菜单", es: "Menú contextual", de: "Kontextmenü", fr: "Menu contextuel", tr: "Sağ tık menüsü", tw: "右鍵選單", ko: "마우스 오른쪽 버튼 메뉴").into(), rows: menu_rows() },
-        Page { title: t!("Безопасность", "Security", ja: "セキュリティ", pt: "Segurança", zh: "安全", es: "Seguridad", de: "Sicherheit", fr: "Sécurité", tr: "Güvenlik", tw: "安全性", ko: "보안").into(), rows: security::rows() },
         Page { title: t!("Горячие клавиши", "Shortcuts", ja: "ショートカット", pt: "Atalhos", zh: "快捷键", tw: "快速鍵", ko: "바로 가기 키").into(), rows: shortcuts_rows() },
         Page {
             title: t!("О системе", "About", ja: "バージョン情報", pt: "Sobre", zh: "关于", es: "Acerca de", de: "Info", fr: "À propos", tr: "Hakkında", tw: "關於", ko: "정보").into(),

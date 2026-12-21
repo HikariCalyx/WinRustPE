@@ -86,6 +86,13 @@ pub fn cur_dir() -> PathBuf { ST.with_borrow(|st| st.dir.clone()) }
 
 /// System image-list index. Extension-based (no disk access) except for files that carry their own icon.
 pub(super) fn icon_of(p: &PathBuf, dir: bool) -> i32 {
+    if is_pc_row(p) {
+        use windows_sys::Win32::UI::Shell::{SHGSI_SYSICONINDEX, SHSTOCKICONINFO, SIID_DESKTOPPC, SHGetStockIconInfo};
+        let mut si: SHSTOCKICONINFO = unsafe { std::mem::zeroed() };
+        si.cbSize = size_of::<SHSTOCKICONINFO>() as u32;
+        unsafe { SHGetStockIconInfo(SIID_DESKTOPPC, SHGSI_SYSICONINDEX, &mut si) };
+        return si.iSysImageIndex;
+    }
     if is_bin(p) {
         use windows_sys::Win32::UI::Shell::{SHGSI_SYSICONINDEX, SHSTOCKICONINFO, SIID_RECYCLER, SIID_RECYCLERFULL, SHGetStockIconInfo};
         let mut si: SHSTOCKICONINFO = unsafe { std::mem::zeroed() };
@@ -163,6 +170,7 @@ fn strip_link_ext(name: &str) -> &str {
 /// and desktop rows also reduce public-desktop paths to the file name and localize the Recycle Bin.
 pub(super) fn shown_name(name: &str, desktop: bool) -> String {
     if !desktop { return strip_link_ext(name).to_string(); }
+    if name == PC { return pc_label().to_string(); }
     if name == BIN { return t!("Корзина", "Recycle Bin", ja: "ごみ箱", pt: "Lixeira", zh: "回收站", es: "Papelera de reciclaje", de: "Papierkorb", fr: "Corbeille", tr: "Geri Dönüşüm Kutusu", tw: "資源回收筒", ko: "휴지통").to_string(); }
     let file = std::path::Path::new(name).file_name().map_or_else(|| name.to_string(), |n| n.to_string_lossy().into_owned());
     strip_link_ext(&file).to_string()

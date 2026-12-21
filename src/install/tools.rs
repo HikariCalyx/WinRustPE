@@ -249,12 +249,10 @@ pub(crate) fn wt_uninstall() -> Result<(), String> {
 }
 
 pub(crate) fn st_install() -> Result<(), String> {
-    let r = tool_install("rust-settings.exe", &st_dir(), Some("WinRust Settings")).and_then(|_| tool_install("rs-wallpaper.exe", &st_dir(), None));
-    // the update ended a playing video wallpaper: start it again (it exits at once when none is chosen)
-    let player = st_dir().join("rs-wallpaper.exe");
-    if player.is_file() {
-        let _ = winrust_common::launch::executable_args(&player, &[]);
-    }
+    let r = tool_install("rust-settings.exe", &st_dir(), Some("WinRust Settings"));
+    // a video wallpaper player left by an older version is gone in this fork: stop it, and drop its autostart
+    i18n::proc::kill_exe(&st_dir().join("rs-wallpaper.exe"));
+    let _ = run("reg", &["delete", r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run", "/v", "WinRustWallpaper", "/f"]);
     // replacing the exe ended the night-light helper (same exe), and the filter then went away for good at the next game or
     // sleep. Only while it is on: a helper started with the filter off puts neutral colours over a calibrated screen.
     let exe = st_dir().join("rust-settings.exe");

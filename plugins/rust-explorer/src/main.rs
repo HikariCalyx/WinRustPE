@@ -120,6 +120,8 @@ static LABEL_OLD: std::sync::atomic::AtomicIsize = std::sync::atomic::AtomicIsiz
 
 /// The Recycle Bin's shell address: the name of its row on the desktop.
 const BIN: &str = "::{645FF040-5081-101B-9F08-00AA002F954E}";
+/// This PC's shell address: the name of its row on the desktop (shown by default in this fork).
+const PC: &str = "::{20D04FE0-3AEA-1069-A2D8-08002B30309D}";
 /// Whether the bin holds anything: 0 not known yet, 1 empty, 2 full. Asked off the UI thread (a big bin is slow to count).
 static BIN_FULL: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
 thread_local! { static BIN_SHOWN: std::cell::Cell<u8> = const { std::cell::Cell::new(0) }; }
@@ -254,8 +256,8 @@ mod wall {
     /// The BMP for the whole virtual screen (vx, vy, cw x ch): scaled with "fill" onto each monitor on its own, so a second
     /// monitor of another size or aspect gets a whole picture too. 0 = no wallpaper file.
     pub fn load(vx: i32, vy: i32, cw: i32, ch: i32) -> isize {
-        let Ok(base) = std::env::var("LOCALAPPDATA") else { return 0 };
-        let path: Vec<u16> = format!(r"{base}\rs-shell\wallpaper.bmp").encode_utf16().chain([0]).collect();
+        let Some(file) = winrust_common::wallpaper::copy_path() else { return 0 }; // the same folder rs-shell writes to, also without LOCALAPPDATA (WinPE)
+        let path: Vec<u16> = file.to_string_lossy().encode_utf16().chain([0]).collect();
         unsafe {
             let src = LoadImageW(std::ptr::null_mut(), path.as_ptr(), IMAGE_BITMAP, 0, 0, LR_LOADFROMFILE);
             if src.is_null() { return 0; }
@@ -1509,7 +1511,7 @@ mod sh {
             ht.pt = p;
             let i = super::put(list, super::LVM_HITTEST, 0, &mut ht as *mut _ as isize);
             let row = super::ST.with_borrow(|st| {
-                let r = usize::try_from(i).ok().and_then(|i| st.rows.get(i)).filter(|r| !r.hdr)?;
+                let r = usize::try_from(i).ok().and_then(|i| st.rows.get(i)).filter(|r| !r.hdr && r.name != super::PC)?; // This PC takes no drops
                 let p = st.dir.join(&r.name);
                 Some(if r.name == super::BIN { DropAt::Bin(p) } else if r.dir { DropAt::Folder(p) } else { DropAt::File(p) })
             });
@@ -2283,7 +2285,7 @@ mod desk {
             }
         }
         if tgt >= 0 && !sel.contains(&(tgt as usize)) {
-            let target = ST.with_borrow(|st| st.rows.get(tgt as usize).filter(|r| !r.hdr).map(|r| (st.dir.join(&r.name), r.dir)));
+            let target = ST.with_borrow(|st| st.rows.get(tgt as usize).filter(|r| !r.hdr && r.name != PC).map(|r| (st.dir.join(&r.name), r.dir)));
             if let Some((t, is_dir)) = target.filter(|_| !paths.is_empty()) {
                 let _ = dir;
                 if is_bin(&t) { delete_in_background(h, &paths); } // onto the Recycle Bin icon: into the bin
@@ -2407,8 +2409,9 @@ mod desk {
         };
         if row < 0 {
             bg_menu(h, Some(at));
-        } else if ST.with_borrow(|st| st.rows.get(row as usize).is_some_and(|r| r.name == BIN)) {
-            let _ = sh::show(h, &[BIN.into()], &[], Some(at), false);
+        } else if ST.with_borrow(|st| st.rows.get(row as usize).is_some_and(|r| r.name == BIN || r.name == PC)) {
+            let name = ST.with_borrow(|st| st.rows[row as usize].name.clone());
+            let _ = sh::show(h, &[name.into()], &[], Some(at), false);
         } else {
             if put(list, LVM_GETITEMSTATE, row as usize, LVIS_SELECTED as isize) == 0 {
                 let mut item = LVITEMW { stateMask: LVIS_SELECTED | LVIS_FOCUSED, ..Default::default() };

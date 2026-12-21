@@ -338,13 +338,8 @@ pub(super) fn lead_keys() -> &'static [i32] {
     if mac_dock() {
         return &[]; // shortcut: no Recycle Bin button in the Oxid dock either, it needs a tile of its own there
     }
-    // the wide search field takes four slots (#228)
-    let search = match opt(Opt::NoSearch) {
-        0 if opt(Opt::SearchPill) != 0 && !vert() => 4,
-        0 => 1,
-        _ => 0,
-    };
-    lead_row(search, opt(Opt::NoTaskView) == 0, opt(Opt::RecycleBin) != 0)
+    // this fork has no search or Task View button: only the Recycle Bin one can stay
+    lead_row(0, false, opt(Opt::RecycleBin) != 0)
 }
 
 fn lead_row(search: usize, taskview: bool, trash: bool) -> &'static [i32] {

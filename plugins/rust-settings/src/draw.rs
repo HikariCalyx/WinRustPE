@@ -162,29 +162,6 @@ thread_local! {
     static SCROLLED: std::cell::Cell<Option<(usize, i32)>> = const { std::cell::Cell::new(None) };
 }
 
-thread_local! {
-    /// Program icons of the Apps page by (file, index, size): loaded when a row is first drawn, then kept for the
-    /// process (null: the file has no such icon).
-    static PROGRAM_ICONS: RefCell<std::collections::HashMap<(String, i32, i32), HICON>> = RefCell::new(std::collections::HashMap::new());
-}
-
-/// The icon of an installed program at `px` pixels, or the generic program icon.
-unsafe fn program_icon(src: &Option<(String, i32)>, px: i32) -> HICON {
-    unsafe {
-        let ic = src.as_ref().map_or(null_mut(), |(file, index)| {
-            PROGRAM_ICONS.with_borrow_mut(|m| {
-                *m.entry((file.clone(), *index, px)).or_insert_with(|| {
-                    let mut ic: HICON = null_mut();
-                    let w = wide(file);
-                    let ok = windows_sys::Win32::UI::Shell::SHDefExtractIconW(w.as_ptr(), *index, 0, &mut ic, null_mut(), px as u32 & 0xFFFF) == 0;
-                    if ok { ic } else { null_mut() }
-                })
-            })
-        });
-        if ic.is_null() { LoadIconW(null_mut(), IDI_APPLICATION) } else { ic }
-    }
-}
-
 type WallKey = ((Option<std::path::PathBuf>, Option<std::time::SystemTime>), i32, i32);
 
 thread_local! {
@@ -199,27 +176,14 @@ unsafe fn scaled_wallpaper(dc: HDC, path: Option<&std::path::Path>, w: i32, h: i
         let (mem, bmp) = (CreateCompatibleDC(dc), CreateCompatibleBitmap(dc, w, h));
         let old = SelectObject(mem, bmp);
         FillRect(mem, &RECT { left: 0, top: 0, right: w, bottom: h }, GetSysColorBrush(COLOR_DESKTOP));
-        if let Some(path) = path.filter(|p| live::is_video(p)) {
-            if let Some(frame) = live::thumbnail(path, w.max(h) * 2) {
-                let mut info: BITMAP = std::mem::zeroed();
-                GetObjectW(frame as _, size_of::<BITMAP>() as i32, &mut info as *mut _ as _);
-                let src = CreateCompatibleDC(dc);
-                let was = SelectObject(src, frame as _);
-                let (x, y, cw, ch) = winrust_common::live_wallpaper::fill_crop(info.bmWidth, info.bmHeight, w, h);
-                SetStretchBltMode(mem, HALFTONE);
-                StretchBlt(mem, 0, 0, w, h, src, x, y, cw, ch, SRCCOPY);
-                SelectObject(src, was);
-                DeleteDC(src);
-                DeleteObject(frame as _);
-            }
-        } else if let Some(path) = path {
+        if let Some(path) = path {
             let (mut img, mut g) = (null_mut(), null_mut());
             if GdipLoadImageFromFile(wide(&path.to_string_lossy()).as_ptr(), &mut img) == Ok {
                 let (mut iw, mut ih) = (0, 0);
                 GdipGetImageWidth(img, &mut iw);
                 GdipGetImageHeight(img, &mut ih);
                 if GdipCreateFromHDC(mem, &mut g) == Ok {
-                    let (x, y, cw, ch) = winrust_common::live_wallpaper::fill_crop(iw as i32, ih as i32, w, h);
+                    let (x, y, cw, ch) = winrust_common::wallpaper::fill_crop(iw as i32, ih as i32, w, h);
                     GdipSetInterpolationMode(g, InterpolationModeHighQualityBicubic);
                     GdipDrawImageRectRectI(g, img, 0, 0, w, h, x, y, cw, ch, UnitPixel, null(), 0, null_mut());
                     GdipDeleteGraphics(g);
@@ -304,21 +268,16 @@ pub(super) unsafe fn paint(hwnd: HWND) {
             };
             let rows_top = p(ROWS_TOP - 8);
             // scroll position of this frame (device px), and how far it moved if nothing but the scroll is changing
-            let sec_home = !a.home && a.page == SECURITY_PAGE && security::is_home();
-            let target = if sec_home {
-                a.scroll.min(security::home_max_scroll(cw, ch, a.dpi.max(1)))
-            } else {
-                a.pages.get(a.page).map_or(0, |pg| if a.home { a.scroll } else { a.scroll.min(max_scroll(pg.rows.len(), ch * 96 / a.dpi.max(1))) })
-            };
+            let target = a.pages.get(a.page).map_or(0, |pg| if a.home { a.scroll } else { a.scroll.min(max_scroll(pg.rows.len(), ch * 96 / a.dpi.max(1))) });
             let scroll = home::FX.with_borrow_mut(|f| f.scroll(p(target)));
             let plain = !matches!(winrust_common::style::style(), Style::Road | Style::Ruby | Style::Win98); // no backdrop to smear
             let shift = SCROLLED.get().filter(|&(page, _)| {
-                kept && plain && !a.home && !sec_home && page == a.page && a.pick.is_none() && a.msg.is_none() && a.prompt.is_none() && a.pending == 0 && a.drag.is_none() && a.arr.is_none() && home::FX.with_borrow(|f| f.settled())
+                kept && plain && !a.home && page == a.page && a.pick.is_none() && a.msg.is_none() && a.prompt.is_none() && a.pending == 0 && a.drag.is_none() && a.arr.is_none() && home::FX.with_borrow(|f| f.settled())
             });
             let shift = shift.map(|(_, was)| scroll - was).filter(|&d| d != 0 && d.abs() < ch - rows_top);
             // no highlight while rows move: half a highlight would travel with the blitted picture
             let hover = a.hover.filter(|_| !a.home && scroll == p(target));
-            SCROLLED.set((!a.home && !sec_home && hover.is_none()).then_some((a.page, scroll)));
+            SCROLLED.set((!a.home && hover.is_none()).then_some((a.page, scroll)));
             fast = shift.is_some();
             // the band of the window that has to be drawn
             let band = match shift {
@@ -334,23 +293,10 @@ pub(super) unsafe fn paint(hwnd: HWND) {
             }
             if a.home {
                 paint_home(mem, a, &t, cw);
-            } else if sec_home {
-                security::paint_home(mem, a, &t, cw, ch);
             } else if let Some(pg) = a.pages.get(a.page) {
             let (cl, cr) = col(cw, a.dpi);
             if shift.is_none() {
-            let mut title_right = cr;
-            if a.page == APPS_PAGE && !GetDlgItem(hwnd, APP_SEARCH).is_null() {
-                let (box_r, ed) = search_rect(cw, a.dpi);
-                title_right = box_r.left - p(12);
-                shape(mem, box_r, t.card, rd(12));
-                text(mem, icon, "\u{E721}", RECT { right: box_r.left + p(36), ..box_r }, t.dim, DT_CENTER);
-                if ed.left - box_r.left > p(40) {
-                    let label = t!("Поиск", "Search", ja: "検索", pt: "Buscar", zh: "搜索", es: "Buscar", de: "Suche", fr: "Rechercher", tr: "Ara", tw: "搜尋", ko: "검색");
-                    text(mem, small, label, RECT { left: box_r.left + p(34), right: ed.left - p(3), ..box_r }, t.dim, DT_LEFT);
-                }
-                shape(mem, RECT { left: box_r.left + p(6), top: box_r.bottom - p(2), right: box_r.right - p(6), ..box_r }, t.accent, 0);
-            }
+            let title_right = cr;
             // back to the grid, then the page's own icon and title
             let lit = home::FX.with_borrow_mut(|f| f.back());
             let b = home::back_rect(cw, a.dpi);
@@ -369,7 +315,6 @@ pub(super) unsafe fn paint(hwnd: HWND) {
             let top_row = (target / ROW_H) as usize;
             let n = pg.rows.len();
             let is_head = |i: usize| matches!(pg.rows.get(i), Some(Row::Header(_)));
-            let playing = winrust_common::live_wallpaper::Live::load();
             for (i, row) in pg.rows.iter().enumerate().skip(((scroll - p(8)) / p(ROW_H).max(1)).max(0) as usize) {
                 let y = p(ROWS_TOP + ROW_H * i as i32) - scroll;
                 if y > band.1 {
@@ -412,10 +357,6 @@ pub(super) unsafe fn paint(hwnd: HWND) {
                     Row::Menu(e) => {
                         text(mem, body, &e.name, RECT { right: inner.right - p(60), ..inner }, t.fg, DT_LEFT);
                         switch(i, inner, r, Some(e.on));
-                    }
-                    Row::Optional(_, title, on) => {
-                        text(mem, body, title, RECT { right: inner.right - p(60), ..inner }, t.fg, DT_LEFT);
-                        switch(i, inner, r, Some(*on));
                     }
                     Row::Toggle { label, key, name, on_when, default } => {
                         text(mem, body, label, inner, t.fg, DT_LEFT);
@@ -490,24 +431,6 @@ pub(super) unsafe fn paint(hwnd: HWND) {
                         }
                     }
                     Row::Item(label, value, cmd) => {
-                        let mut inner = inner;
-                        if let Cmd::Uninstall(_, src) = cmd {
-                            // the program's icon on the left, as in Windows' list
-                            let sz = p(24);
-                            let ic = program_icon(src, sz);
-                            DrawIconEx(mem, inner.left, (inner.top + inner.bottom - sz) / 2, ic, sz, sz, 0, null_mut(), DI_NORMAL);
-                            inner.left += sz + p(12);
-                        }
-                        if let Cmd::Video(v) = cmd {
-                            let (w, h) = (p(64), p(36));
-                            let top = (inner.top + inner.bottom - h) / 2;
-                            picture(mem, RECT { left: inner.left, top, right: inner.left + w, bottom: top + h }, rd(8), (v.preview.clone(), None));
-                            let chosen = live::chosen(&playing, &v.path);
-                            text(mem, body, label, RECT { left: inner.left + w + p(14), right: inner.right - p(30), ..inner }, if chosen { t.accent } else { t.fg }, DT_LEFT);
-                            if chosen {
-                                text(mem, icon_s, "\u{E73E}", inner, t.accent, DT_RIGHT);
-                            }
-                        } else {
                         let armed = a.armed.as_deref() == Some(label.as_str());
                         let lw = text_width(mem, body, label).min((inner.right - inner.left) * 3 / 5);
                         text(mem, body, label, RECT { right: inner.left + lw, ..inner }, if armed { winrust_common::style::BAD } else { t.fg }, DT_LEFT);
@@ -515,7 +438,6 @@ pub(super) unsafe fn paint(hwnd: HWND) {
                         let ink = if armed { winrust_common::style::BAD } else if matches!(cmd, Cmd::Vpn(v) if v.on) || value == t!("Подключено", "Connected", ja: "接続済み", pt: "Conectado", zh: "已连接", es: "Conectado", de: "Verbunden", fr: "Connecté", tr: "Bağlı", tw: "已連線", ko: "연결됨") { t.accent } else { t.dim };
                         text(mem, body, &value, RECT { left: inner.left + lw + p(16), right: inner.right - p(22), ..inner }, ink, DT_RIGHT);
                         text(mem, icon_s, "\u{E76C}", inner, t.dim, DT_RIGHT);
-                        }
                     }
                     Row::Preview(k) => {
                         let top = r.top - p(ROW_H * *k as i32);
@@ -523,7 +445,7 @@ pub(super) unsafe fn paint(hwnd: HWND) {
                         let w = (h * GetSystemMetrics(SM_CXSCREEN) / GetSystemMetrics(SM_CYSCREEN).max(1)).min(r.right - r.left - p(32));
                         let sv = SaveDC(mem);
                         IntersectClipRect(mem, r.left, r.top, r.right, r.bottom);
-                        picture(mem, RECT { left: mid - w / 2, top: top + p(10), right: mid - w / 2 + w, bottom: top + p(10) + h }, rd(12), live::shown(&playing).unwrap_or_else(winrust_common::wallpaper::stamp));
+                        picture(mem, RECT { left: mid - w / 2, top: top + p(10), right: mid - w / 2 + w, bottom: top + p(10) + h }, rd(12), winrust_common::wallpaper::stamp());
                         RestoreDC(mem, sv);
                     }
                     Row::Styles(k) | Row::Swatches(k) => {

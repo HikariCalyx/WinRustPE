@@ -42,6 +42,7 @@ pub(super) fn visible_order(order: [u8; TILES as usize], caps: TileCaps) -> Vec<
         0 => caps.wifi,
         1 => caps.bluetooth,
         2 => caps.airplane,
+        3 => false, // Accessibility: removed in this fork
         6 => caps.hotspot,
         9 => caps.vpn,
         _ => true,

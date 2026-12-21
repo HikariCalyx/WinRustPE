@@ -49,8 +49,6 @@ pub(super) unsafe fn on_mousemove(hwnd: HWND, lp: LPARAM) -> LRESULT {
         let (changed, on_back) = APP.with_borrow_mut(|a| {
             let now = if a.home {
                 tile
-            } else if a.page == SECURITY_PAGE && security::is_home() {
-                security::card_at(rc.right, a.dpi, a.scroll, x, y)
             } else {
                 a.pages.get(a.page).and_then(|pg| row_at_scrolled(a, y).filter(|&i| !matches!(pg.rows[i], Row::Info(..) | Row::Header(_) | Row::Arrange(_) | Row::Styles(_) | Row::Swatches(_) | Row::Preview(_))))
             };
@@ -72,14 +70,6 @@ pub(super) unsafe fn on_lbuttondown(hwnd: HWND, lp: LPARAM) -> LRESULT {
         GetClientRect(hwnd, &mut rc);
         // an open list takes the click: an item is chosen, anywhere else only closes it
         let (x, y) = ((lp & 0xFFFF) as i16 as i32, (lp >> 16) as i16 as i32);
-            let search = GetDlgItem(hwnd, APP_SEARCH);
-            if !search.is_null() {
-                let r = search_rect(rc.right, APP.with_borrow(|a| a.dpi)).0;
-                if PtInRect(&r, POINT { x, y }) != 0 {
-                    SetFocus(search);
-                    return 0;
-                }
-            }
         if let Some(picked) = APP.with_borrow_mut(|a| {
             let it = pick_item(a, rc.right, rc.bottom, x, y);
             a.pick.take().map(|pk| it.map(|i| (pk.op, i)))
@@ -162,12 +152,6 @@ pub(super) unsafe fn on_lbuttondown(hwnd: HWND, lp: LPARAM) -> LRESULT {
                 EXPANDED.with_borrow_mut(|e| *e = if e.as_deref() == Some(name.as_str()) { None } else { Some(name) });
                 refresh_page(hwnd);
             }
-            Some(Act::SecCard(idx)) => {
-                if security::click_card(hwnd, idx) {
-                    APP.with_borrow_mut(|a| { (a.scroll, a.hover, a.armed) = (0, None, None); });
-                    refresh_page(hwnd);
-                }
-            }
             None => {}
         }
         InvalidateRect(hwnd, null(), 0);
@@ -201,16 +185,6 @@ pub(super) unsafe fn on_keydown(hwnd: HWND, wp: WPARAM) -> LRESULT {
                 }
                 InvalidateRect(hwnd, null(), 0);
             }
-            VK_F if GetKeyState(VK_CONTROL as i32) < 0 && APP.with_borrow(|a| a.page == APPS_PAGE) => {
-                let search = GetDlgItem(hwnd, APP_SEARCH);
-                SetFocus(search);
-                SendMessageW(search, EM_SETSEL, 0, -1);
-            }
-            VK_ESCAPE if APP.with_borrow(|a| a.page == APPS_PAGE && !a.app_query.is_empty()) => {
-                let search = GetDlgItem(hwnd, APP_SEARCH);
-                SetWindowTextW(search, wide("").as_ptr());
-                SetFocus(search);
-            }
             k @ (VK_LEFT | VK_RIGHT | VK_UP | VK_DOWN | VK_RETURN | VK_SPACE) if APP.with_borrow(|a| a.home && a.pending == 0 && a.prompt.is_none()) => {
                 let mut rc: RECT = std::mem::zeroed();
                 GetClientRect(hwnd, &mut rc);
@@ -235,13 +209,7 @@ pub(super) unsafe fn on_keydown(hwnd: HWND, wp: WPARAM) -> LRESULT {
                 InvalidateRect(hwnd, null(), 0);
             }
             VK_BACK if APP.with_borrow(|a| !a.home && a.prompt.is_none()) => {
-                if APP.with_borrow(|a| a.page == SECURITY_PAGE) && !security::is_home() {
-                    security::close_view();
-                    APP.with_borrow_mut(|a| { (a.scroll, a.hover, a.armed) = (0, None, None); });
-                    refresh_page(hwnd);
-                } else {
-                    go_home(hwnd);
-                }
+                go_home(hwnd);
             }
             VK_ESCAPE => {
                 if APP.with_borrow(|a| a.pending > 0) {
@@ -249,10 +217,6 @@ pub(super) unsafe fn on_keydown(hwnd: HWND, wp: WPARAM) -> LRESULT {
                 } else if APP.with_borrow(|a| a.prompt.is_some()) {
                     close_prompt(hwnd);
                     InvalidateRect(hwnd, null(), 0);
-                } else if APP.with_borrow(|a| !a.home && a.page == SECURITY_PAGE) && !security::is_home() {
-                    security::close_view();
-                    APP.with_borrow_mut(|a| { (a.scroll, a.hover, a.armed) = (0, None, None); });
-                    refresh_page(hwnd);
                 } else if APP.with_borrow(|a| !a.home) {
                     go_home(hwnd);
                 } else {

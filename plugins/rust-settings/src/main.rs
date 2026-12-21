@@ -31,12 +31,9 @@ mod net;
 mod power;
 mod sys;
 mod wifi;
-mod wu;
 mod labels;
-mod live;
 mod look;
 mod rows;
-mod security;
 mod draw;
 mod input;
 mod prompts;
@@ -89,8 +86,6 @@ enum Row {
     Wifi(wifi::Net, String),
     /// A right-click menu extension: its switch blocks or unblocks the CLSID.
     Menu(menu::Entry),
-    /// An optional Windows update (id, title, picked): its switch picks it for "Install selected".
-    Optional(String, String, bool),
     /// One row of the style gallery; like `Arrange`, every row draws its part of a two-row line of cards.
     Styles(u8),
     /// The colour circles, over two rows.
@@ -131,20 +126,6 @@ enum Op {
     UiLang, // the language of every WinRust program
     Look(u8), // a setting of the WinRust bar, see look.rs
     WinRustAutoUpdate, // turns WinRust's scheduled auto-update on/off
-    LiveScreen, // which display the video rows below act on
-    LiveVolume,
-    LiveSpeed,
-    LiveFit,
-    LivePause,
-    FwDomain,
-    FwPrivate,
-    FwPublic,
-    SmartScreen,
-    Pua,
-    EdgeSmartScreen,
-    EdgePua,
-    Cfa,
-    MemoryIntegrity,
 }
 
 /// The languages the drop-down offers, in the order it shows them.
@@ -157,42 +138,15 @@ enum Cmd {
     EmptyBin,
     /// Check for a newer WinRust and install it now.
     WinRustUpdate,
-    /// The uninstall command and the program's icon (file, index).
-    Uninstall(String, Option<(String, i32)>),
     BtPair(String),
     BtDevice(String), // a paired device: click connects, right click offers to remove it
     BtScan,
-    AppsSort,
     BtFiles(&'static str), // fsquirt.exe -send / -receive
-    Check,
-    Install,
-    InstallPicked,
-    PickUpdate(String),
     Wallpaper,
     OpenShortcuts(Option<&'static str>),
-    /// A video from the Workshop: a click plays it.
-    Video(live::Video),
-    LiveOff,
-    /// Asks for a video of the user's own and plays it.
-    AddVideo,
     ResetColors,
     UiFont,
     ResetUiFont,
-    DefaultApps,
-    /// Defender's command line tool with these arguments.
-    Defender(&'static [&'static str]),
-    /// Opens a Windows Security (`windowsdefender://`) page directly.
-    DefenderUri(&'static str),
-    /// Asks for a folder and scans it.
-    ScanFolder,
-    /// Takes this file out of quarantine.
-    Restore(String),
-    /// Toggles a Defender setting (or opens Windows Security when Tamper Protection locks it).
-    SecToggle(&'static str),
-    /// Asks for a folder and adds it as a Defender exclusion.
-    AddExclusion,
-    /// Removes a Defender path exclusion after a second click.
-    RemoveExclusion(String),
 }
 
 const CONFIRM_SECS: u32 = 15;
@@ -218,7 +172,6 @@ struct App {
     hover: Option<usize>, // the clickable row under the pointer
     prompt: Option<Prompt>, // the bottom bar asks for a Wi-Fi password or a hidden network's name
     edit: isize,            // its text field (HWND), 0 when no prompt
-    app_query: String,      // lowercase search text on the Apps page
     msg: Option<String>,    // a Wi-Fi status shown in the bottom bar
     connecting: Option<(String, String, bool)>, // (SSID, profile, profile made just now): waiting for the result
     ticks: u32,             // network refreshes since start: every 8th also scans
@@ -226,7 +179,6 @@ struct App {
     arr: Option<ArrDrag>,   // a display of the arrangement picture is being dragged
     layout: Vec<display::Mon>, // the displays as the picture shows them
     armed: Option<String>,  // the row (by label) whose destructive action waits for a second click
-    apps: Option<Vec<ext::App>>, // the installed programs, read when the page opens
 }
 
 /// A display being dragged in the arrangement picture (desktop pixels).
@@ -267,20 +219,15 @@ enum Prompt {
 thread_local! { static APP: RefCell<App> = RefCell::new(App::default()) }
 
 /// Words that select each page, in the order of `pages()`.
-const PAGE_KEYS: [&[&str]; 12] = [&["display"], &["sound"], &["power", "battery", "storage"], &["network", "wifi", "ethernet"], &["bluetooth", "airplane"], &["apps"], &["update"], &["personal", "color", "theme"], &["contextmenu", "rightclick"], &["security", "defender"], &["shortcut", "hotkey", "keyboard"], &["about"]];
+const PAGE_KEYS: [&[&str]; 9] = [&["display"], &["sound"], &["power", "battery", "storage"], &["network", "wifi", "ethernet"], &["bluetooth", "airplane"], &["personal", "color", "theme"], &["contextmenu", "rightclick"], &["shortcut", "hotkey", "keyboard"], &["about"]];
 
 const NET_PAGE: usize = 3;
 const BT_PAGE: usize = 4;
-const APPS_PAGE: usize = 5;
-const WU_PAGE: usize = 6;
-const MENU_PAGE: usize = 8;
-const SECURITY_PAGE: usize = 9;
-const SHORTCUTS_PAGE: usize = 10;
+const MENU_PAGE: usize = 6;
+const SHORTCUTS_PAGE: usize = 7;
 
 thread_local! { static EXPANDED: RefCell<Option<String>> = const { RefCell::new(None) } } // the adapter whose details show
 thread_local! { static RADIO: std::cell::Cell<Option<(bool, bool)>> = const { std::cell::Cell::new(None) } }
-
-static BY_DATE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// The colours of the shared WinRust style (the topbar settings window picks it), derived once per paint: quiet surfaces a few
 /// percent lighter than the background, hairline separators, one accent.
@@ -300,17 +247,14 @@ struct Theme {
 use winrust_common::style::rgb;
 
 /// Icon and tile colour of each page, in the order of `pages()` (the coloured squares of macOS' System Settings).
-const ICONS: [(&str, u32); 12] = [
+const ICONS: [(&str, u32); 9] = [
     ("\u{E7F4}", rgb(10, 132, 255)),
     ("\u{E767}", rgb(255, 55, 95)),
     ("\u{E7E8}", rgb(48, 209, 88)),
     ("\u{E774}", rgb(50, 173, 230)),
     ("\u{E702}", rgb(0, 122, 255)),
-    ("\u{E71D}", rgb(255, 159, 10)),
-    ("\u{E895}", rgb(52, 199, 89)),
     ("\u{E771}", rgb(191, 90, 242)),
     ("\u{E8FD}", rgb(255, 159, 10)),
-    ("\u{E83D}", rgb(48, 176, 199)),
     ("\u{E765}", rgb(50, 173, 230)),
     ("\u{E946}", rgb(142, 142, 147)),
 ];
@@ -350,7 +294,6 @@ enum Act {
     Swatch(i32),
     Wifi(wifi::Net),
     Adapter(String),
-    SecCard(usize),
 }
 
 const MSG_TIMER: usize = 5;
@@ -360,7 +303,6 @@ const WM_NOTE: u32 = 0x8000 + 3; // WM_APP + 3: lParam is a Box<String> for the 
 const WM_REFRESH: u32 = 0x8000 + 4; // WM_APP + 4: a thread finished, read the page again
 
 const WM_EDIT_KEY: u32 = 0x8000 + 2; // WM_APP + 2: Enter or Esc in the prompt's field (wParam = the key)
-const APP_SEARCH: i32 = 101;
 const EM_LIMITTEXT: u32 = 0xC5;
 const EM_SETSEL: u32 = 0xB1;
 const EM_SETMARGINS: u32 = 0xD3;
@@ -392,28 +334,20 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
             WM_SIZE | WM_SETTINGCHANGE => {
                 clamp_scroll(hwnd, 0);
                 let (ed, dpi) = APP.with_borrow(|a| (a.edit, a.dpi));
-                let search = GetDlgItem(hwnd, APP_SEARCH);
-                if ed != 0 || !search.is_null() {
+                if ed != 0 {
                     let mut rc: RECT = std::mem::zeroed();
                     GetClientRect(hwnd, &mut rc);
-                    let (field, e) = if ed != 0 { (ed as HWND, bar(rc.right, rc.bottom, dpi).1) } else { (search, search_rect(rc.right, dpi).1) };
-                    MoveWindow(field, e.left, e.top, e.right - e.left, e.bottom - e.top, 1);
+                    let e = bar(rc.right, rc.bottom, dpi).1;
+                    MoveWindow(ed as HWND, e.left, e.top, e.right - e.left, e.bottom - e.top, 1);
                 }
                 InvalidateRect(hwnd, null(), 0); // a changed theme repaints in it
-                0
-            }
-            WM_COMMAND if wp & 0xffff == APP_SEARCH as usize && wp >> 16 == EN_CHANGE as usize && lp != 0 && GetDlgItem(hwnd, APP_SEARCH) == lp as HWND => {
-                let text = edit_text(lp);
-                APP.with_borrow_mut(|a| filter_apps(a, &text));
-                refresh_page(hwnd);
                 0
             }
             WM_CTLCOLOREDIT => {
                 let t = theme();
                 SetTextColor(wp as HDC, t.fg);
-                let bg = if GetDlgCtrlID(lp as HWND) == APP_SEARCH { t.card } else { t.bg };
-                SetBkColor(wp as HDC, bg);
-                SetDCBrushColor(wp as HDC, bg);
+                SetBkColor(wp as HDC, t.bg);
+                SetDCBrushColor(wp as HDC, t.bg);
                 GetStockObject(DC_BRUSH) as LRESULT
             }
             WM_EDIT_KEY => {
@@ -515,7 +449,7 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
                     bt::refresh(ping);
                 }
                 // not in the middle of a scroll: reading the rows would stall a frame
-                if page != APPS_PAGE && !APP.with_borrow(|a| a.home) && !home::FX.with_borrow(|f| f.moving()) {
+                if !APP.with_borrow(|a| a.home) && !home::FX.with_borrow(|f| f.moving()) {
                     refresh_page(hwnd); // the pages whose values change by themselves
                 }
                 SetTimer(hwnd, 2, 4000, None);
@@ -585,9 +519,6 @@ fn start_page(arg: Option<&str>) -> Option<usize> {
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
-    if args.get(1).map(String::as_str) == Some("--sec") {
-        std::process::exit(security::run_cli(&args[2..])); // elevated helper for system security writes
-    }
     if args.get(1).map(String::as_str) == Some("--nightlight") {
         return ext::night_helper(); // the colour filter's background process, see ext.rs
     }
@@ -632,47 +563,6 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn program(name: &str, date: &str) -> ext::App {
-        ext::App {
-            name: name.into(), search_name: name.to_lowercase(), date: date.into(),
-            uninstall: format!("remove {name}"), version: String::new(), kb: 0, icon: None,
-        }
-    }
-
-    #[test]
-    fn app_search_keeps_actions_with_their_names_and_resets_confirmation() {
-        let apps = [program("Alpha Éditeur", "20240101"), program("Beta", ""), program("Éditeur Pro", "20250101")];
-        let mut a = App { scroll: 120, armed: Some("Beta".into()), hover: Some(2), ..App::default() };
-        filter_apps(&mut a, "  ÉDIT  ");
-        assert_eq!((a.scroll, a.armed, a.hover), (0, None, None));
-        for (by_date, first) in [(false, "Alpha Éditeur"), (true, "Éditeur Pro")] {
-            let rows = apps_rows(&apps, &a.app_query, by_date);
-            assert_eq!(rows.len(), 5);
-            assert!(matches!(&rows[0], Row::Header(s) if s.contains("2 / 3")));
-            assert!(matches!(&rows[3], Row::Item(name, _, Cmd::Uninstall(cmd, _)) if name == first && cmd == &format!("remove {first}")));
-        }
-    }
-
-    #[test]
-    fn search_includes_late_entries_and_no_match_is_inert() {
-        let apps: Vec<_> = (0..501).map(|i| program(&format!("Tool {i:03}"), "")).collect();
-        assert_eq!(apps_rows(&apps, "", false).len(), 504);
-        assert!(matches!(&apps_rows(&apps, "500", false)[3], Row::Item(name, _, _) if name == "Tool 500"));
-        assert!(matches!(&apps_rows(&apps, "missing", false)[..], [Row::Header(_), Row::Item(_, _, Cmd::DefaultApps), Row::Item(_, _, Cmd::AppsSort), Row::Info(_, _)]));
-    }
-
-    #[test]
-    fn search_stays_in_the_title_area_at_different_scales() {
-        for dpi in [96, 120, 144, 192] {
-            for width in [560, 720, 940, 1600] {
-                let cw = width * dpi / 96;
-                let (r, e) = search_rect(cw, dpi);
-                assert!(r.left > col(cw, dpi).0 && r.right <= cw && r.bottom < (ROWS_TOP - 8) * dpi / 96);
-                assert!(r.left < e.left && e.left < e.right && e.right < r.right && r.top < e.top && e.bottom < r.bottom);
-            }
-        }
-    }
 
     #[test]
     fn toggle_state_follows_value_and_default() {
@@ -727,11 +617,10 @@ mod tests {
         assert_eq!(os_name("Windows 10 Pro", 26100), "Windows 11 Pro");
         assert_eq!(os_name("Windows 10 Pro", 19045), "Windows 10 Pro");
         assert_eq!(gb(16 << 30), "16.0 GB");
-        assert_eq!((page_for("ms-settings:about"), page_for("more"), page_for("ms-settings:display"), page_for("")), (11, 0, 0, 0));
-        assert_eq!(page_for("ms-settings:windowsdefender"), SECURITY_PAGE);
+        assert_eq!((page_for("ms-settings:about"), page_for("more"), page_for("ms-settings:display"), page_for("")), (8, 0, 0, 0));
         assert_eq!(page_for("ms-settings:shortcuts"), SHORTCUTS_PAGE);
-        assert_eq!((page_for("ms-settings:sound"), page_for("ms-settings:personalization-colors")), (1, 7));
-        assert_eq!((page_for("bluetooth"), page_for("apps"), page_for("update"), page_for("network")), (BT_PAGE, APPS_PAGE, WU_PAGE, NET_PAGE));
+        assert_eq!((page_for("ms-settings:sound"), page_for("ms-settings:personalization-colors")), (1, 5));
+        assert_eq!((page_for("bluetooth"), page_for("network")), (BT_PAGE, NET_PAGE));
         assert_eq!((page_for("ms-settings:powersleep"), page_for("ms-settings:storagesense")), (2, 2));
         assert_eq!((start_page(None), start_page(Some("")), start_page(Some("  ")), start_page(Some("ms-settings:")), start_page(Some(" MS-Settings: "))), (None, None, None, None, None));
         assert_eq!((start_page(Some("ms-settings:display")), start_page(Some("sound"))), (Some(0), Some(1)));

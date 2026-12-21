@@ -40,10 +40,10 @@ pub(super) fn more(tile: u8) -> Option<Act> {
     }
 }
 
-/// Start's power buttons, left to right: lock, sleep, hibernate (where the PC can), restart, shut down.
+/// Start's power buttons, left to right: hibernate (where the PC can), restart, shut down. This fork has no lock or sleep button.
 pub(super) fn power_order() -> &'static [u8] {
     static HIB: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    if *HIB.get_or_init(winrust_common::power::can_hibernate) { &[0, 1, 4, 2, 3] } else { &[0, 1, 2, 3] }
+    if *HIB.get_or_init(winrust_common::power::can_hibernate) { &[4, 2, 3] } else { &[2, 3] }
 }
 
 /// A power button's icon and what it is called.

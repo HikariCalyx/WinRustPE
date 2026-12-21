@@ -724,9 +724,6 @@ fn rects(k: Kind) -> Vec<(RECT, Act)> {
             if store_on() {
                 v.push((r(20, 66, w - 20, 118), Act::Store));
             }
-            if crate::mac() {
-                v.push((r(12, h - 54, (w - 16 - power_order().len() as i32 * 44 - 12).min(12 + 220), h - 10), Act::Settings("ms-settings:yourinfo"))); // who is signed in
-            }
             if links_on() {
                 let top = fav_y() + fav_h() + LINK_PAD;
                 v.extend(links().into_iter().enumerate().map(|(j, i)| (r(w - SIDE_W, top + LINK_H * j as i32, w - 12, top + LINK_H * (j as i32 + 1)), Act::Link(i as u8))));
@@ -2077,22 +2074,11 @@ unsafe fn mac_start(dc: HDC, w: i32, h: i32, hot: &dyn Fn(Act) -> bool, [f_txt, 
             None => String::new(),
         },
     };
-    // who is signed in: the account's picture (a plain disc without one) and its name; a click opens the account's
-    // page. A hint (what a power button does, a note) takes the name's place while there is one.
-    let me = rs.iter().copied().find(|(_, a)| matches!(a, Act::Settings(_)));
-    if let Some((rc, a)) = me {
-        crate::mac::wash(dc, rc, if hot(a) && hint.is_empty() { 0.08 } else { 0.0 }, sc(12));
+    // a hint (what a power button does, a note) takes the place where the account used to be
+    if !hint.is_empty() {
+        SelectObject(dc, f_small);
+        text(dc, &hint, r(20, h - 52, w - 16 - 44 * power_order().len() as i32 - 8, h - 12), pal().dim, DT_LEFT | DT_END_ELLIPSIS);
     }
-    let (ax, ay, d) = (sc(20), sc(h - 32) - sc(14), sc(28));
-    if !crate::mac::draw_avatar(dc, ax as f32, ay as f32, d as f32) {
-        crate::mac::fill_round(dc, ax as f32, ay as f32, d as f32, d as f32, d as f32 / 2.0, pal().text, 0.12);
-        SelectObject(dc, f_gs);
-        text(dc, "\u{E77B}", RECT { left: ax, top: ay, right: ax + d, bottom: ay + d }, pal().dim, DT_CENTER);
-    }
-    let named = hint.is_empty();
-    SelectObject(dc, if named { f_txt } else { f_small });
-    let who = if named { crate::mac::user_name() } else { hint };
-    text(dc, &who, r(58, h - 52, w - 16 - 44 * power_order().len() as i32 - 8, h - 12), if named { pal().text } else { pal().dim }, DT_LEFT | DT_END_ELLIPSIS);
 }
 
 /// The menu rows of the macOS style: plain text on the glass; the row under the pointer filled in the system blue with

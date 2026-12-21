@@ -42,8 +42,20 @@ fn source() -> Option<PathBuf> {
     value().map(PathBuf::from).into_iter().chain(transcoded).find(|p| p.is_file())
 }
 
-fn copy_path() -> Option<PathBuf> {
-    std::env::var_os("LOCALAPPDATA").map(|b| PathBuf::from(b).join("rs-shell").join("wallpaper.bmp"))
+/// The folder for the BMP. Under WinPE the shell runs as SYSTEM with a bare environment and often no LOCALAPPDATA: then the
+/// copy was never made and the desktop stayed black, so the user profile, TEMP and %SystemRoot%\Temp stand in.
+fn base_dir(var: impl Fn(&str) -> Option<std::ffi::OsString>) -> Option<PathBuf> {
+    let set = |n: &str| var(n).filter(|v| !v.is_empty()).map(PathBuf::from);
+    set("LOCALAPPDATA")
+        .or_else(|| set("USERPROFILE").map(|p| p.join(r"AppData\Local")))
+        .or_else(|| set("TEMP"))
+        .or_else(|| set("TMP"))
+        .or_else(|| set("SystemRoot").map(|p| p.join("Temp")))
+}
+
+/// Where the BMP is kept; the desktop reads it from here too.
+pub fn copy_path() -> Option<PathBuf> {
+    base_dir(|n| std::env::var_os(n)).map(|b| b.join("rs-shell").join("wallpaper.bmp"))
 }
 
 fn modified(p: &Path) -> Option<SystemTime> {
@@ -80,8 +92,33 @@ pub fn bmp(changed: bool) -> Option<PathBuf> {
     dst.is_file().then_some(dst)
 }
 
+/// The part of an `iw`x`ih` picture that fills `w`x`h` without stretching: centred (x, y, width, height).
+pub fn fill_crop(iw: i32, ih: i32, w: i32, h: i32) -> (i32, i32, i32, i32) {
+    let (iw64, ih64, w64, h64) = (iw as i64, ih as i64, w.max(1) as i64, h.max(1) as i64);
+    let cw = (ih64 * w64 / h64).min(iw64) as i32;
+    let ch = (iw64 * h64 / w64).min(ih64) as i32;
+    ((iw - cw) / 2, (ih - ch) / 2, cw, ch)
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn fill_crop_keeps_the_aspect() {
+        assert_eq!(super::fill_crop(400, 100, 16, 9), (111, 0, 177, 100)); // wider than the box: the sides go
+        assert_eq!(super::fill_crop(100, 400, 100, 100), (0, 150, 100, 100)); // taller: top and bottom go
+    }
+    #[test]
+    fn the_bmp_folder_falls_back_when_the_profile_variables_are_missing() {
+        let env = |pairs: &'static [(&'static str, &'static str)]| move |n: &str| pairs.iter().find(|p| p.0 == n).map(|p| std::ffi::OsString::from(p.1));
+        let p = |s: &str| Some(std::path::PathBuf::from(s));
+        assert_eq!(super::base_dir(env(&[("LOCALAPPDATA", r"C:\L"), ("TEMP", r"C:\T")])), p(r"C:\L"));
+        assert_eq!(super::base_dir(env(&[("USERPROFILE", r"X:\Users\Default"), ("TEMP", r"X:\T")])), p(r"X:\Users\Default\AppData\Local"));
+        assert_eq!(super::base_dir(env(&[("LOCALAPPDATA", ""), ("TEMP", r"X:\Windows\TEMP")])), p(r"X:\Windows\TEMP"));
+        assert_eq!(super::base_dir(env(&[("SystemRoot", r"X:\Windows")])), p(r"X:\Windows\Temp"));
+        assert_eq!(super::base_dir(env(&[])), None);
+    }
+
+
     #[test]
     fn converts_a_jpeg_to_bmp() {
         let src = r"C:\Windows\Web\Wallpaper\Windows\img0.jpg";
