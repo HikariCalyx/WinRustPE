@@ -46,8 +46,14 @@ pub(super) unsafe fn open_launcher() -> bool {
     true
 }
 
-/// Opens Windows Terminal when its app execution alias exists, falling back to PowerShell.
+/// Opens Windows Terminal when its app execution alias exists, falling back to PowerShell. In WinPE (no PowerShell, no
+/// Terminal, everything already runs as SYSTEM) it is a Command Prompt.
 pub(crate) unsafe fn open_terminal() {
+    if winrust_common::is_winpe() {
+        let cmd = std::env::var_os("SystemRoot").map_or_else(|| PathBuf::from("cmd.exe"), |r| PathBuf::from(r).join(r"System32\cmd.exe"));
+        let _ = Command::new(cmd).spawn();
+        return;
+    }
     let wt = std::env::var_os("LOCALAPPDATA")
         .map(|b| PathBuf::from(b).join(r"Microsoft\WindowsApps\wt.exe"))
         .filter(|p| std::fs::symlink_metadata(p).is_ok_and(|m| !m.is_dir())); // an app alias: is_file() cannot follow it
@@ -60,21 +66,31 @@ pub(crate) unsafe fn open_terminal() {
     open(&wide(&target));
 }
 
+/// What the Win+X menu leaves out in WinPE: no Mobility Center, Apps and Features, Event Viewer, network settings page or
+/// virtual desktops there, and nobody to lock or put to sleep.
+const WINX_NOT_IN_WINPE: [&str; 7] = ["mblctr.exe", "ms-settings:appsfeatures", "eventvwr.msc", "ms-settings:network", "!taskview", "!lock", "!sleep"];
+
 /// Right-click menu of the Start button (Win+X): opens at screen x `cx`.
 pub(super) unsafe fn start_menu(cx: i32) {
     let (mut items, mut targets, mut letters) = (Vec::new(), Vec::new(), Vec::new());
     let hibernate = winrust_common::power::can_hibernate();
     let update = crate::mac() && crate::mac::update_waits(); // a Windows update waits for the restart (the macOS style)
+    let winpe = winrust_common::is_winpe();
+    let mut power_started = false; // the separator goes before the first power item that is left
     for ((i, (ru, en, ja, pt, zh, to)), k) in WINX_TOOLS.iter().chain(WINX_POWER.iter()).enumerate().zip(WINX_KEYS) {
         if *to == "!hibernate" && !hibernate {
             continue; // switched off in Windows: the item would do nothing (#458)
+        }
+        if winpe && WINX_NOT_IN_WINPE.contains(to) {
+            continue;
         }
         let it = match *to {
             "!restart" if update => fly::MItem::new(t!("Обновить и перезагрузить", "Update and restart", ja: "更新して再起動", zh: "更新并重启", tw: "更新並重新啟動", ko: "업데이트 후 다시 시작")),
             "!shutdown" if update => fly::MItem::new(t!("Обновить и выключить", "Update and shut down", ja: "更新してシャットダウン", zh: "更新并关机", tw: "更新並關機", ko: "업데이트 후 종료")),
             _ => fly::MItem::new(winrust_common::tables::extra(en, t!(*ru, *en, ja: *ja, pt: *pt, zh: *zh))),
         };
-        items.push(if i == WINX_TOOLS.len() { it.sep() } else { it });
+        let first_power = i >= WINX_TOOLS.len() && !std::mem::replace(&mut power_started, true);
+        items.push(if first_power { it.sep() } else { it });
         targets.push(*to);
         letters.push(k);
     }
