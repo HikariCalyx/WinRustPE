@@ -53,7 +53,6 @@ mod start_pins; // Start menu Pinned Start Apps and Pinned Groups: pure, testabl
 mod loose; // which loose .exe files rust-search finds become Start rows: pure, testable on the host
 mod dropopen; // what a drop on an app's button does: pure, testable on the host
 mod notif; // notifications under the calendar
-mod rem; // reminders of the calendar
 mod shelf; // the notch a dock that got out of the way leaves at the bottom edge
 mod argus; // Argus's taskbar readings, hosted on the bar when its own taskbar is hidden
 mod island; // the Dynamic Island: a collapsible pill / notch at the top of the screen

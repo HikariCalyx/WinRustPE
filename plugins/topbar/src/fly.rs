@@ -69,9 +69,7 @@ enum Act {
     CalPrev,
     CalNext,
     CalToday,
-    CalDay(i32), // a day of the shown month: the reminders below are for it
-    RemAdd,
-    RemDel(usize), // the picked day's reminder, by row
+    CalDay(i32), // a day of the shown month
     Note(u32), // dismiss this notification
     NoteOpen(u32), // read it in full (#339)
     NoteClear,
@@ -220,8 +218,6 @@ thread_local! {
     static DEACT: Cell<(Option<Kind>, u64)> = const { Cell::new((None, 0)) }; // panel closed by losing focus, and when
     static CAL: Cell<(i32, i32)> = const { Cell::new((2026, 1)) };
     static SELDAY: Cell<(i32, i32, i32)> = const { Cell::new((0, 0, 0)) }; // the day clicked in the month; 0 = today
-    static REM_TEXT: RefCell<String> = const { RefCell::new(String::new()) }; // the reminder being typed
-    static REM_PAST: Cell<bool> = const { Cell::new(false) }; // the last Add was refused: that time has passed
     static NETS: RefCell<Vec<Net>> = const { RefCell::new(Vec::new()) };
     static CONN: RefCell<Option<Conn>> = const { RefCell::new(None) };
     static NO_ACCESS: Cell<bool> = const { Cell::new(false) };
@@ -521,9 +517,7 @@ fn mz(v: i32) -> i32 {
 fn rm(l: i32, t: i32, rr: i32, b: i32) -> RECT {
     r(mz(l), mz(t), mz(rr), mz(b))
 }
-const REM_ROWS: usize = 3; // the reminders of the picked day that fit under the month
-const REM_H: i32 = 76 + 30 * REM_ROWS as i32 + 8; // the reminders: title, input, rows
-const NOTE_Y: i32 = CAL_H + REM_H; // the notifications start below the reminders
+const NOTE_Y: i32 = CAL_H; // the notifications start below the month
 const NOTES_H: i32 = 40 + 56 * crate::notif::ROWS as i32 + 8; // the notifications below it (#126)
 
 /// Wi-Fi panel rows in logical px: (top, bottom) per network (the connected one is a taller card),
@@ -632,10 +626,8 @@ fn rects(k: Kind) -> Vec<(RECT, Act)> {
                 (rm(18 + 42 * col, 84 + 40 * row, 60 + 42 * col, 120 + 40 * row), Act::CalDay(d))
             }));
             if CAL_MINI.get() {
-                return v; // the month alone: no reminders, no notifications under it
+                return v; // the month alone: no notifications under it
             }
-            v.push((rem_add(w), Act::RemAdd));
-            v.extend((0..crate::rem::on_day(pick_day()).len().min(REM_ROWS)).map(|i| (rem_del(w, i as i32), Act::RemDel(i))));
             if let Some(list) = crate::notif::LIST.lock().unwrap().as_ref().filter(|l| !l.is_empty()) {
                 v.push((r(w - 110, NOTE_Y + 6, w - 16, NOTE_Y + 34), Act::NoteClear));
                 v.extend(list.iter().take(crate::notif::ROWS).enumerate().flat_map(|(i, n)| {
@@ -1157,8 +1149,6 @@ fn open_panel(k: Kind, catalog: Option<std::thread::JoinHandle<()>>) {
             CAL.set((t.wYear as i32, t.wMonth as i32));
         }
         SELDAY.set((0, 0, 0)); // each opening starts on today
-        REM_TEXT.set(String::new());
-        REM_PAST.set(false);
         match k {
             Kind::Wifi => {
                 // Until the first reply, do not offer an adapter/network from a previous opening.
@@ -1576,15 +1566,6 @@ unsafe fn run_act(a: Act, rect: RECT, x: i32) {
         Act::CalDay(d) => {
             let (y, m) = CAL.get();
             SELDAY.set((y, m, d));
-        }
-        Act::RemAdd => {
-            REM_PAST.set(false);
-            rem_commit();
-        }
-        Act::RemDel(i) => {
-            if let Some(r) = crate::rem::on_day(pick_day()).get(i) {
-                crate::rem::remove(r);
-            }
         }
         Act::Net(i) => {
             let n = NETS.with_borrow(|n| n.get(i).map(|n| (n.connected, n.profile.clone(), n.auth, n.secure, n.ssid.clone(), n.g)));
@@ -2509,9 +2490,7 @@ unsafe fn proc_at(hw: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
             }
         }
         WM_KEYDOWN if wp as u16 == VK_ESCAPE => {
-            if k == Kind::Cal && REM_TEXT.with_borrow(|t| !t.is_empty()) {
-                REM_TEXT.set(String::new()); // Esc clears the field first, the next one closes
-            } else if k == Kind::Start && OPEN_PIN_GROUP.get().is_some() {
+            if k == Kind::Start && OPEN_PIN_GROUP.get().is_some() {
                 close_pin_group(hw, false); // Esc closes the group pop-up (and cancels any rename)
             } else if CTX.with_borrow(|c| c.is_some()) {
                 CTX.set(None);
@@ -2581,14 +2560,6 @@ unsafe fn proc_at(hw: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
             let c = wp as u32;
             if c == 27 {
                 return 0; // handled in WM_KEYDOWN(VK_ESCAPE)
-            } else if k == Kind::Cal && !CAL_MINI.get() {
-                // typing in the calendar goes to the reminder field (the month alone has none)
-                REM_PAST.set(false);
-                match c {
-                    13 => rem_commit(),
-                    8 => _ = REM_TEXT.with_borrow_mut(|t| t.pop()),
-                    _ => if let Some(ch) = char::from_u32(c).filter(|_| c >= 32) { REM_TEXT.with_borrow_mut(|t| if t.chars().count() < 80 { t.push(ch) }) },
-                }
             } else if k == Kind::Start && GROUP_RENAME.with_borrow(|r| r.is_some()) {
                 handle_group_rename_char(hw, c);
             } else if k == Kind::Wifi && PASS.with_borrow(|p| p.is_some()) {

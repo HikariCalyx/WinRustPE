@@ -21,7 +21,7 @@ The taskbar replacement. `main.rs` holds types, shared state, the window procedu
 | `fit.rs` | how long the bar must be to fit its buttons (pure, tested) |
 | `fly.rs` | Own flyouts instead of the stock Windows ones: Start (search + all apps + power), Wi-Fi, volume, battery (+ br |
 | `fly/appicons.rs` | loading icons of the Start list in the background. |
-| `fly/calendar.rs` | the month grid and reminders. |
+| `fly/calendar.rs` | the month grid. |
 | `fly/draw.rs` | drawing the flyouts. |
 | `fly/menus.rs` | context menus and the output device list. |
 | `fly/radio.rs` | Wi-Fi networks, the radio and brightness. |
@@ -48,7 +48,6 @@ The taskbar replacement. `main.rs` holds types, shared state, the window procedu
 | `power.rs` | the power button, its menus and the keys in front of the pins. |
 | `preview_material.rs` | Per-pixel background for the two window preview popups. A normal DWM window, rather than a layered window, kee |
 | `quick.rs` | the quick settings states and switches |
-| `rem.rs` | Reminders of the calendar flyout: added for a day with "HH:MM text", kept in `%APPDATA%\topbar-reminders.txt` |
 | `run.rs` | the keyboard hook and the Win-key shortcuts |
 | `second.rs` | a bar on every other monitor (#124), like Windows 11's: Start, the same pins and windows, the clock, and the t |
 | `settings.rs` | the bar's settings window (the gear, "Bar settings" in the bar's right-click menu): sections on the left, the |

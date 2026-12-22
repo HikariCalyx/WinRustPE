@@ -176,7 +176,7 @@ pub(super) unsafe fn paint_cal(dc: HDC, w: i32, f_txt: HFONT, f_small: HFONT, f_
             text(dc, d, rm(18 + 42 * i as i32, 54, 60 + 42 * i as i32, 78), pal().dim, DT_CENTER);
         }
         let (first, dim) = cal_grid(y, m);
-        let n = crate::rem::now();
+        let n = cal_now();
         let picked = pick_day();
         SelectObject(dc, f_txt);
         for d in 1..=dim {
@@ -187,54 +187,14 @@ pub(super) unsafe fn paint_cal(dc: HDC, w: i32, f_txt: HFONT, f_small: HFONT, f_
             if today {
                 fill(dc, cell, pal().accent, round);
             } else if picked == (y, m, d) {
-                fill(dc, cell, mix(pal().bg, pal().text, 0.14), round); // the day the reminders below are for
+                fill(dc, cell, mix(pal().bg, pal().text, 0.14), round); // the day picked
             } else {
                 g(Act::CalDay(d), cell, pal().bg, mix(pal().bg, pal().text, 0.07), round);
             }
             text(dc, &d.to_string(), cell, if today { pal().bg } else { pal().text }, DT_CENTER);
-            if !crate::rem::on_day((y, m, d)).is_empty() {
-                let (cx, by) = ((cell.left + cell.right) / 2, cell.bottom - sc(mz(7))); // a dot: something is set for this day
-                let dot = sc(mz(2));
-                fill(dc, RECT { left: cx - dot, top: by, right: cx + dot, bottom: by + 2 * dot }, if today { pal().bg } else { pal().accent }, 2 * dot);
-            }
         }
         if CAL_MINI.get() {
             return; // the month alone, from the island's date
-        }
-        // reminders for the picked day
-        fill(dc, r(16, CAL_H - 2, w - 16, CAL_H - 1), pal().line, 0);
-        SelectObject(dc, f_semi);
-        let rems = crate::rem::on_day(picked);
-        text(dc, &format!("{} · {} {}", t!("Напоминания", "Reminders", ja: "リマインダー", pt: "Lembretes", zh: "提醒", tw: "提醒", ko: "미리 알림"), picked.2, month_title(picked.0, picked.1)), r(20, CAL_H + 6, w - 20, CAL_H + 34), pal().text, DT_LEFT);
-        let (inp, add) = (rem_input(w), rem_add(w));
-        fill(dc, inp, mix(card, pal().text, 0.06), sc(10));
-        SelectObject(dc, f_small);
-        let typed = REM_TEXT.with_borrow(|t| t.clone());
-        let inner = RECT { left: inp.left + sc(10), right: inp.right - sc(8), ..inp };
-        if typed.is_empty() {
-            text(dc, t!("Напр. 15:30 позвонить — Enter", "e.g. 15:30 call mum, then Enter", ja: "例: 15:30 電話 — Enter", pt: "ex.: 15:30 ligar — Enter", zh: "例如 15:30 打电话，回车", tw: "例如 15:30 打電話，按 Enter", ko: "예: 15:30 전화하기 — Enter"), inner, pal().dim, DT_LEFT);
-        } else {
-            text(dc, &format!("{typed}|"), inner, pal().text, DT_LEFT);
-        }
-        fill(dc, add, pal().accent, sc(10)); // g() only paints while hovered, so the button itself is drawn first
-        g(Act::RemAdd, add, pal().accent, mix(pal().accent, pal().text, 0.25), sc(10));
-        text(dc, t!("Добавить", "Add", ja: "追加", pt: "Add", zh: "添加", tw: "新增", ko: "추가"), add, pal().bg, DT_CENTER);
-        if REM_PAST.get() {
-            text(dc, t!("Это время уже прошло: выберите другое", "That time has already passed: pick a later one", ja: "その時刻は過ぎています: 後の時刻を指定してください", pt: "Esse horário já passou: escolha um mais tarde", zh: "该时间已过：请选择之后的时间", tw: "該時間已過：請選擇較晚的時間", ko: "이미 지난 시간입니다. 이후 시간을 선택하세요"), r(20, CAL_H + 74, w - 20, CAL_H + 100), WARN, DT_LEFT);
-        }
-        for (i, rm) in rems.iter().take(REM_ROWS).enumerate() {
-            let top = CAL_H + 74 + 30 * i as i32;
-            fill(dc, rem_del(w, i as i32), mix(card, pal().text, 0.08), sc(13)); // the delete button, visible without hover
-            text(dc, &format!("{:02}:{:02}", rm.at.3, rm.at.4), r(20, top, 64, top + 26), pal().accent, DT_LEFT);
-            text(dc, &rm.text, r(66, top, w - 48, top + 26), pal().text, DT_LEFT);
-            let x = rem_del(w, i as i32);
-            g(Act::RemDel(i), x, pal().bg, mix(pal().bg, pal().text, 0.12), sc(13));
-            SelectObject(dc, f_gs);
-            text(dc, "\u{E711}", x, pal().dim, DT_CENTER);
-            SelectObject(dc, f_small);
-        }
-        if rems.len() > REM_ROWS {
-            text(dc, &format!("+{}", rems.len() - REM_ROWS), r(20, CAL_H + 74 + 30 * REM_ROWS as i32 - 4, w - 20, CAL_H + REM_H), pal().dim, DT_RIGHT);
         }
         // notifications
         fill(dc, r(16, NOTE_Y - 2, w - 16, NOTE_Y - 1), pal().line, 0);

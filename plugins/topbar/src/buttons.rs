@@ -271,7 +271,6 @@ pub(super) fn refresh_windows() {
 pub(super) fn refresh_status() {
     let n = TICK.get();
     TICK.set(n + 1);
-    rem::check(); // a reminder that fell due pops up
     unsafe {
         shelf::update(); // the notch's clock and apps
         shelf::retop();

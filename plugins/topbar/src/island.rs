@@ -1,7 +1,7 @@
 //! topbar: the island, a small black pill in the middle of the top of the primary screen that stays out of the way.
 //! At rest it is a tiny dim line (or nothing, or a pill with the clock: the setting), and clicks go through it.
 //! It grows by itself only to say that something changed, for a second or two and still click-through:
-//! the volume, the brightness, Caps Lock, the sound output, the charger, a new track, a reminder, a timer that ran out.
+//! the volume, the brightness, Caps Lock, the sound output, the charger, a new track, a timer that ran out.
 //! It opens when the pointer rests on the top edge of the screen over it: the track with its position and
 //! previous / play-pause / next, or the time and date, and four buttons (mute, next sound output, screenshot, timer).
 //! A click keeps it open (a second click lets it go), a right click closes it. It hides while a fullscreen app runs.
@@ -445,11 +445,6 @@ fn announce(glyph: &'static str, text: &str, ms: u64) {
     }
 }
 
-/// A reminder fell due.
-pub(crate) fn remind(text: &str) {
-    announce(G_BELL, text, 6000);
-}
-
 /// A notification came in (the bar shows them itself when Explorer is not there to).
 pub(crate) fn note(app: &str, text: &str) {
     let line = if text.is_empty() { app.to_string() } else { format!("{app}: {}", text.lines().next().unwrap_or("")) };
@@ -611,12 +606,6 @@ unsafe fn step(fs: bool) -> bool {
     moving
 }
 
-/// Today's next reminder, as "18:00 call mum".
-fn next_reminder() -> Option<String> {
-    let n = crate::rem::now();
-    crate::rem::on_day((n.0, n.1, n.2)).into_iter().filter(|r| r.at > n).min_by_key(|r| r.at).map(|r| format!("{:02}:{:02} {}", r.at.3, r.at.4, r.text))
-}
-
 /// Draws the island into a 32-bit top-down DIB and hands it to the layered window.
 unsafe fn render(hwnd: HWND, m: Option<&crate::quick::Media>) {
     let (lw, lh, alpha, phase, hot, timer_end) = ST.with_borrow(|s| (s.w, s.h, s.alpha, s.phase, s.hot, s.timer_end));
@@ -701,17 +690,14 @@ unsafe fn render(hwnd: HWND, m: Option<&crate::quick::Media>) {
                 let end = btns.iter().filter(|(_, b)| *b != Btn::Date).map(|(r, _)| r.left).min().unwrap_or(w) - sc(6);
                 SelectObject(dc, fonts.big);
                 text(dc, &time, RECT { left: sc(16), top: y(8), right: end, bottom: y(42) }, white, DT_LEFT);
-                // under them: the date and today's next reminder, the battery at the right
+                // under them: the date, the battery at the right
                 let cy = h - sc(19);
                 SelectObject(dc, fonts.small);
                 match label {
                     Some(l) => text(dc, &l, RECT { left: sc(17), top: cy - sc(10), right: w - sc(16), bottom: cy + sc(10) }, dim, DT_LEFT),
                     None => {
                         let (pct, ac) = BAT.get();
-                        let line2 = match next_reminder() {
-                            Some(r) => format!("{}   {r}", long_date()),
-                            None => long_date(),
-                        };
+                        let line2 = long_date();
                         let right = w - sc(if pct >= 0 { 92 } else { 16 });
                         DATE_W.set(text_size(dc, fonts.small, &line2).0.min(right - sc(17)));
                         // the date opens the month: under the pointer it lights up like a button

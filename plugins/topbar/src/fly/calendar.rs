@@ -1,4 +1,4 @@
-//! topbar flyouts: the month grid and reminders.
+//! topbar flyouts: the month grid.
 //! (split out of fly.rs; shares its items through `super::*`).
 
 use super::*;
@@ -60,30 +60,16 @@ pub(super) fn cal_grid(y: i32, m: i32) -> (i32, i32) {
     (first, dim)
 }
 
-/// The day the reminders are for: the one clicked in the month, else today.
+/// The day picked in the month: the one clicked, else today.
 pub(super) fn pick_day() -> (i32, i32, i32) {
     let p = SELDAY.get();
-    if p.0 == 0 { let n = crate::rem::now(); (n.0, n.1, n.2) } else { p }
+    if p.0 == 0 { let n = cal_now(); (n.0, n.1, n.2) } else { p }
 }
 
-/// The input pill, its Add button, and the delete button of reminder row `i`.
-pub(super) fn rem_input(w: i32) -> RECT { r(16, CAL_H + 38, w - 72, CAL_H + 68) }
-
-pub(super) fn rem_add(w: i32) -> RECT { r(w - 66, CAL_H + 38, w - 16, CAL_H + 68) }
-
-pub(super) fn rem_del(w: i32, i: i32) -> RECT { r(w - 44, CAL_H + 74 + 30 * i, w - 18, CAL_H + 100 + 30 * i) }
-
-/// Adds what is typed as a reminder for the picked day (Enter / the Add button).
-pub(super) fn rem_commit() {
-    let text = REM_TEXT.take();
-    let now = crate::rem::now();
-    match crate::rem::parse(&text, pick_day(), now) {
-        // a time already gone would fire at once and vanish: refuse it and say so
-        Some(r) if r.at <= now => {
-            REM_TEXT.set(text);
-            REM_PAST.set(true);
-        }
-        Some(r) => crate::rem::add(r),
-        None => REM_TEXT.set(text),
-    }
+/// The local date and time: year, month, day, hour, minute.
+pub(super) fn cal_now() -> (i32, i32, i32, i32, i32) {
+    use windows_sys::Win32::{Foundation::SYSTEMTIME, System::SystemInformation::GetLocalTime};
+    let mut t: SYSTEMTIME = unsafe { std::mem::zeroed() };
+    unsafe { GetLocalTime(&mut t) };
+    (t.wYear as i32, t.wMonth as i32, t.wDay as i32, t.wHour as i32, t.wMinute as i32)
 }
