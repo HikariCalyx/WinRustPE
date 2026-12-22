@@ -15,8 +15,25 @@ pub(crate) fn tm_dir() -> PathBuf {
     program_files().join("rtaskmgr")
 }
 
+/// The system DLLs rtaskmgr-win32 links to. A vanilla WinPE has neither, and the exe does not even start there.
+const TM_NEEDS: [&str; 2] = ["dxgi.dll", "pdh.dll"];
+
+/// The system DLLs rtaskmgr-win32 needs that this Windows lacks (empty = it can be installed). Checked once per run.
+pub(crate) fn tm_missing() -> &'static [&'static str] {
+    static MISSING: std::sync::OnceLock<Vec<&'static str>> = std::sync::OnceLock::new();
+    MISSING.get_or_init(|| {
+        let sys = PathBuf::from(env::var_os("SystemRoot").unwrap_or_else(|| r"C:\Windows".into())).join("System32");
+        TM_NEEDS.into_iter().filter(|n| !sys.join(n).is_file()).collect()
+    })
+}
+
 // Image File Execution Options "Debugger": Windows starts our exe instead of taskmgr.exe (the system file stays untouched, so this is fully reversible).
 pub(crate) fn tm_install() -> Result<(), String> {
+    // checked before anything is written: a Debugger pointing at an exe that cannot load would leave no task manager at all
+    if !tm_missing().is_empty() {
+        let dlls = tm_missing().join(", ");
+        return Err(tf!("в этой системе нет {dlls}: rtaskmgr-win32 без них не запускается", "this system has no {dlls}: rtaskmgr-win32 does not start without them", ja: "このシステムには {dlls} がありません: rtaskmgr-win32 はこれらがないと起動しません", pt: "este sistema não tem {dlls}: o rtaskmgr-win32 não inicia sem eles", zh: "此系统缺少 {dlls}：没有它们 rtaskmgr-win32 无法启动", tw: "此系統缺少 {dlls}：沒有它們 rtaskmgr-win32 無法啟動", ko: "이 시스템에는 {dlls}이(가) 없습니다. 이것이 없으면 rtaskmgr-win32가 시작되지 않습니다"));
+    }
     if let Some(old) = reg_str(TM_KEY, "Debugger").filter(|_| !tm_installed() && reg_str(TM_STATE, "Debugger").is_none()) {
         run("reg", &["add", TM_STATE, "/v", "Debugger", "/t", "REG_SZ", "/d", &old, "/f"])?;
     }

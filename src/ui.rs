@@ -168,7 +168,13 @@ pub(crate) static RESULTS: Mutex<Vec<(usize, bool, Option<String>)>> = Mutex::ne
 
 /// Installable components, in install order (topbar comes before rust-explorer, which needs it).
 pub(crate) fn ready() -> impl Iterator<Item = usize> {
-    (0..PLUGINS.len()).filter(|&i| PLUGINS[i].actions.is_some() && PLUGINS[i].bulk)
+    (0..PLUGINS.len()).filter(|&i| PLUGINS[i].actions.is_some() && PLUGINS[i].bulk && runs_here(i))
+}
+
+/// False for a component this Windows cannot run: rtaskmgr-win32 without dxgi.dll / pdh.dll (vanilla WinPE). Such a row is
+/// left out of the window, "Recommended" and `install all`; an installed one stays listed, so it can still be removed.
+fn runs_here(i: usize) -> bool {
+    PLUGINS[i].name != "rtaskmgr-win32" || tm_missing().is_empty() || INSTALLED[i].load(Relaxed)
 }
 
 /// On request only (command line `install debloat` or its box here), never part of "install everything".
