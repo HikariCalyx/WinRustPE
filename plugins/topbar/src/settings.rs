@@ -523,10 +523,6 @@ name = Screenshot %Y-%m-%d %H-%M-%S
 # file_field = fileToUpload
 # field.reqtype = fileupload
 # field.userhash = your hash
-#
-# Discord webhook (keep ?wait=true, or Discord answers nothing):
-# url = https://discord.com/api/webhooks/ID/TOKEN?wait=true
-# link = attachments.0.url
 ";
 
 fn shot_text() -> String {
@@ -951,7 +947,6 @@ unsafe fn rows(s: usize) -> Vec<Row> {
                     flip(Opt::StartAll);
                     std::thread::spawn(crate::fly::load_apps); // the list follows at once
                 })),
-                toggle(t!("Число непрочитанных у Discord", "Discord's unread count", ja: "Discord の未読数", pt: "Contagem de não lidas do Discord", zh: "Discord 未读数", tw: "Discord 未讀數", ko: "Discord 읽지 않은 수"), crate::opt(Opt::NoDiscordCount) == 0, tb(|| flip(Opt::NoDiscordCount))),
                 toggle(t!("Сенсорная клавиатура", "Touch keyboard", ja: "タッチ キーボード", pt: "Teclado virtual", zh: "触摸键盘", es: "Teclado táctil", de: "Touchtastatur", fr: "Clavier tactile", tr: "Dokunmatik klavye", tw: "觸控式鍵盤", ko: "터치 키보드"), crate::opt(Opt::Keyboard) != 0, tb(|| flip(Opt::Keyboard))),
                 // Windows 10's "Always show all icons" is its default, Windows 11's per-icon choices seed the list instead
                 toggle(t!("Все значки трея на панели", "Every tray icon on the bar", ja: "すべてのトレイ アイコンをバーに表示", pt: "Todos os ícones da bandeja na barra", zh: "所有托盘图标都显示在任务栏上", tw: "所有系統匣圖示都顯示在工作列上", ko: "모든 트레이 아이콘을 작업 표시줄에 표시"), st::tray_all(), tb(|| st::set_tray_all(!st::tray_all()))),

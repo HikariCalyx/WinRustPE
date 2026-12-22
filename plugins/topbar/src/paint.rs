@@ -123,8 +123,6 @@ pub(super) unsafe fn task_icon(dc: HDC, icon: HICON, x: i32, y: i32, size: i32, 
     if !badge.is_null() {
         let d = (size * 3 / 5).max(1);
         DrawIconEx(dc, x + size - d, y + size - d, badge, d, d, 0, null_mut(), DI_NORMAL);
-    } else if let Some(n) = discord_for(wins) {
-        count_badge(dc, x, y, size, &discord::label(n));
     } else if attention && size >= 6 {
         let d = ((size * 2 + 2) / 5).max(5);
         let rim = (d / 8).max(1);
@@ -176,23 +174,6 @@ pub(crate) unsafe fn app_mark(dc: HDC, mut r: RECT, along: i32, wins: &[HWND], c
     }
     fill(dc, r, col, sc(3));
     style == 0
-}
-
-/// A red pill with a number over the icon's top right corner.
-pub(super) unsafe fn count_badge(dc: HDC, x: i32, y: i32, size: i32, label: &str) {
-    let h = sc(14).max(9);
-    let w = (sc(7) * label.len() as i32 + sc(6)).max(h);
-    let l = x + size - w / 2 - sc(2);
-    let t = (y - h / 3).max(0);
-    fill(dc, RECT { left: l - 1, top: t - 1, right: l + w + 1, bottom: t + h + 1 }, pal().bg, h + 2);
-    fill(dc, RECT { left: l, top: t, right: l + w, bottom: t + h }, BAD, h);
-    let font = CreateFontW(-sc(10).max(7), 0, 0, 0, 700, 0, 0, 0, 1, 0, 0, 5, 0, wide("Segoe UI").as_ptr());
-    let prev = SelectObject(dc, font as HGDIOBJ);
-    let old = GetTextColor(dc);
-    text(dc, label, RECT { left: l, top: t, right: l + w, bottom: t + h }, 0xFF_FF_FF, DT_CENTER);
-    SetTextColor(dc, old);
-    SelectObject(dc, prev);
-    DeleteObject(font as HGDIOBJ);
 }
 
 /// The side bar: the same layout as the bottom one, run along the height (top to bottom: gear, search, Start, pins and windows,

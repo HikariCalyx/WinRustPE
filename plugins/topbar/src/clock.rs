@@ -1,4 +1,4 @@
-//! topbar: clock texts, their settings, and the Discord badge.
+//! topbar: clock texts and their settings.
 //! (split out of main.rs; shares its items through `super::*`).
 
 use super::*;
@@ -8,7 +8,6 @@ const SECONDS: &str = "ShowSecondsInSystemClock";
 
 thread_local! {
     pub(super) static SHOW_SECONDS: Cell<bool> = Cell::new(winrust_common::reg::get_dword(ADVANCED, SECONDS) == Some(1));
-    pub(super) static DISCORD: RefCell<Vec<(HWND, u32)>> = const { RefCell::new(Vec::new()) }; // Discord windows with unread messages and how many
     pub(super) static CLOCK_CFG: Cell<(u64, (Option<i32>, Option<bool>))> = const { Cell::new((u64::MAX, (None, None))) };
 }
 
@@ -167,28 +166,6 @@ pub(super) unsafe fn set_overlay(w: HWND, icon: HICON) {
     let bar = BAR.load(Relaxed) as HWND;
     if !bar.is_null() { InvalidateRect(bar, null(), 0); }
     second::invalidate();
-}
-
-/// Discord's unread counts, from its windows' titles: the overlay badge it sets goes to Explorer's taskbar.
-pub(super) unsafe fn refresh_discord() {
-    let mut now = Vec::new();
-    if opt(Opt::NoDiscordCount) == 0 {
-        BTNS.with_borrow(|b| for &w in b.iter().flat_map(|b| &b.wins) {
-            let title = win_title(w);
-            if title.starts_with('(') && discord::is_discord(&exe_of(w)) {
-                if let Some(n) = discord::title_count(&title).filter(|&n| n > 0) { now.push((w, n)); }
-            }
-        });
-    }
-    if DISCORD.with_borrow(|d| *d != now) {
-        DISCORD.set(now);
-        InvalidateRect(BAR.load(Relaxed) as HWND, null(), 0);
-        second::invalidate();
-    }
-}
-
-pub(super) fn discord_for(wins: &[HWND]) -> Option<u32> {
-    DISCORD.with_borrow(|d| d.iter().filter(|(w, _)| wins.contains(w)).map(|&(_, n)| n).max())
 }
 
 pub(super) fn overlay_for(wins: &[HWND]) -> HICON {

@@ -303,7 +303,6 @@ pub(super) fn refresh_status() {
         if n.is_multiple_of(3) {
             read_wifi();
         }
-        refresh_discord();
     }
     unsafe {
         // icons of apps that died without NIM_DELETE
