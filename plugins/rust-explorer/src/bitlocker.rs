@@ -412,7 +412,7 @@ fn ask(h: HWND, letter: char) -> Option<Secret> {
     if st.prot.starts_with_recovery() { st.mode = Mode::Recovery; }
     loop {
         let tpl = template(st.mode, st.prot.can_switch());
-        let r = unsafe { DialogBoxIndirectParamW(GetModuleHandleW(ptr::null()), tpl.as_ptr() as *const DLGTEMPLATE, h, Some(dlg_proc), &mut st as *mut Ask as isize) };
+        let r = themed(|| unsafe { DialogBoxIndirectParamW(GetModuleHandleW(ptr::null()), tpl.as_ptr() as *const DLGTEMPLATE, h, Some(dlg_proc), &mut st as *mut Ask as isize) });
         if r == SWITCHED {
             st.mode = if st.mode == Mode::Password { Mode::Recovery } else { Mode::Password };
             continue;
@@ -422,8 +422,10 @@ fn ask(h: HWND, letter: char) -> Option<Secret> {
     }
 }
 unsafe extern "system" fn dlg_proc(d: HWND, m: u32, wp: usize, lp: isize) -> isize {
+    if let Some(r) = colours(m, wp) { return r; }
     match m {
         WM_INITDIALOG => {
+            theme_window(d);
             SetWindowLongPtrW(d, GWLP_USERDATA, lp);
             let st = &*(lp as *const Ask);
             let text = match st.mode {
@@ -502,11 +504,12 @@ unsafe extern "system" fn dlg_proc(d: HWND, m: u32, wp: usize, lp: isize) -> isi
 fn show_qr(parent: HWND) {
     let Some(code) = qr::encode(RECOVERY_URL) else { return };
     let tpl = qr_template();
-    unsafe { DialogBoxIndirectParamW(GetModuleHandleW(ptr::null()), tpl.as_ptr() as *const DLGTEMPLATE, parent, Some(qr_proc), &code as *const qr::Qr as isize) };
+    themed(|| unsafe { DialogBoxIndirectParamW(GetModuleHandleW(ptr::null()), tpl.as_ptr() as *const DLGTEMPLATE, parent, Some(qr_proc), &code as *const qr::Qr as isize) });
 }unsafe extern "system" fn qr_proc(d: HWND, m: u32, wp: usize, lp: isize) -> isize {
     use windows_sys::Win32::Graphics::Gdi::{BeginPaint, CreateSolidBrush, DeleteObject, EndPaint, FillRect, PAINTSTRUCT};
+    if let Some(r) = colours(m, wp) { return r; }
     match m {
-        WM_INITDIALOG => { SetWindowLongPtrW(d, GWLP_USERDATA, lp); 0 }
+        WM_INITDIALOG => { theme_window(d); SetWindowLongPtrW(d, GWLP_USERDATA, lp); 0 }
         WM_PAINT => {
             let code = &*(GetWindowLongPtrW(d, GWLP_USERDATA) as *const qr::Qr);
             let mut ps: PAINTSTRUCT = std::mem::zeroed();
@@ -534,7 +537,39 @@ fn show_qr(parent: HWND) {
         WM_COMMAND if matches!(wp & 0xFFFF, 1 | 2) => { EndDialog(d, 0); 1 }
         _ => 0,
     }
-}/// One control of a dialog template.
+}// ---------- the look: the bar's palette, light or dark ----------
+thread_local! { static BRUSHES: std::cell::Cell<(isize, isize)> = const { std::cell::Cell::new((0, 0)) }; } // dialog background, field background
+/// Runs a modal box with brushes in the palette of the bar (and gives them back after it); boxes inside boxes each get their own.
+fn themed<R>(f: impl FnOnce() -> R) -> R {
+    use windows_sys::Win32::Graphics::Gdi::{CreateSolidBrush, DeleteObject};
+    let mine = unsafe { (CreateSolidBrush(ui::pal().bg) as isize, CreateSolidBrush(ui::pill()) as isize) };
+    let before = BRUSHES.replace(mine);
+    let r = f();
+    BRUSHES.set(before);
+    unsafe { DeleteObject(mine.0 as _); DeleteObject(mine.1 as _); }
+    r
+}
+/// The reply to the colour messages of a box's controls (None: not one): text and backgrounds of the palette.
+unsafe fn colours(m: u32, dc: usize) -> Option<isize> {
+    use windows_sys::Win32::Graphics::Gdi::{SetBkColor, SetTextColor};
+    let (bg, field) = BRUSHES.get();
+    if bg == 0 || !matches!(m, WM_CTLCOLORDLG | WM_CTLCOLORSTATIC | WM_CTLCOLOREDIT | WM_CTLCOLORBTN) { return None; }
+    let edit = m == WM_CTLCOLOREDIT;
+    SetTextColor(dc as _, ui::pal().text);
+    SetBkColor(dc as _, if edit { ui::pill() } else { ui::pal().bg });
+    Some(if edit { field } else { bg })
+}
+/// The title bar in the bar's colours, and Windows' dark look for the buttons and the field on a dark style.
+unsafe fn theme_window(d: HWND) {
+    ui::dark_title(d);
+    if winrust_common::style::style().light() { return; }
+    let mut c = GetWindow(d, GW_CHILD);
+    while !c.is_null() {
+        windows_sys::Win32::UI::Controls::SetWindowTheme(c, w("DarkMode_Explorer").as_ptr(), ptr::null());
+        c = GetWindow(c, GW_HWNDNEXT);
+    }
+}
+/// One control of a dialog template.
 struct Item { style: u32, class: u16, caption: String, rect: [u16; 4], id: u16 }
 const WS_CHILD: u32 = 0x4000_0000;
 const WS_VISIBLE: u32 = 0x1000_0000;
