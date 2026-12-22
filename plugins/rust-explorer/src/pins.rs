@@ -6,19 +6,20 @@ use winrust_common::t;
 
 const HEADER: &str = "# WinRust Quick access v1";
 
-pub struct KnownFolder { pub path: PathBuf, pub label: &'static str, pub glyph: &'static str }
+/// `default`: it is in Quick access until the user chooses otherwise (this fork leaves Documents out; a pin of it still shows).
+pub struct KnownFolder { pub path: PathBuf, pub label: &'static str, pub glyph: &'static str, pub default: bool }
 
 pub fn known_folders() -> Vec<KnownFolder> {
     [
-        (&FOLDERID_Desktop, t!("Рабочий стол", "Desktop", ja: "デスクトップ", pt: "Área de Trabalho", zh: "桌面", es: "Escritorio", fr: "Bureau", tr: "Masaüstü", tw: "桌面", ko: "바탕 화면"), "\u{E7F4}"),
-        (&FOLDERID_Downloads, t!("Загрузки", "Downloads", ja: "ダウンロード", pt: "Downloads", zh: "下载", es: "Descargas", fr: "Téléchargements", tr: "İndirilenler", tw: "下載", ko: "다운로드"), "\u{E896}"),
-        (&FOLDERID_Documents, t!("Документы", "Documents", ja: "ドキュメント", pt: "Documentos", zh: "文档", es: "Documentos", de: "Dokumente", tr: "Belgeler", tw: "文件", ko: "문서"), "\u{E8A5}"),
-        (&FOLDERID_Pictures, t!("Изображения", "Pictures", ja: "ピクチャ", pt: "Imagens", zh: "图片", es: "Imágenes", de: "Bilder", fr: "Images", tr: "Resimler", tw: "圖片", ko: "사진"), "\u{E91B}"),
-        (&FOLDERID_Music, t!("Музыка", "Music", ja: "ミュージック", pt: "Música", zh: "音乐", es: "Música", de: "Musik", fr: "Musique", tr: "Müzik", tw: "音樂", ko: "음악"), "\u{E8D6}"),
-        (&FOLDERID_Videos, t!("Видео", "Videos", ja: "ビデオ", pt: "Vídeos", zh: "视频", fr: "Vidéos", tr: "Videolar", tw: "影片", ko: "동영상"), "\u{E714}"),
-    ].into_iter().filter_map(|(id, label, glyph)| {
+        (&FOLDERID_Desktop, true, t!("Рабочий стол", "Desktop", ja: "デスクトップ", pt: "Área de Trabalho", zh: "桌面", es: "Escritorio", fr: "Bureau", tr: "Masaüstü", tw: "桌面", ko: "바탕 화면"), "\u{E7F4}"),
+        (&FOLDERID_Downloads, true, t!("Загрузки", "Downloads", ja: "ダウンロード", pt: "Downloads", zh: "下载", es: "Descargas", fr: "Téléchargements", tr: "İndirilenler", tw: "下載", ko: "다운로드"), "\u{E896}"),
+        (&FOLDERID_Documents, false, t!("Документы", "Documents", ja: "ドキュメント", pt: "Documentos", zh: "文档", es: "Documentos", de: "Dokumente", tr: "Belgeler", tw: "文件", ko: "문서"), "\u{E8A5}"),
+        (&FOLDERID_Pictures, true, t!("Изображения", "Pictures", ja: "ピクチャ", pt: "Imagens", zh: "图片", es: "Imágenes", de: "Bilder", fr: "Images", tr: "Resimler", tw: "圖片", ko: "사진"), "\u{E91B}"),
+        (&FOLDERID_Music, true, t!("Музыка", "Music", ja: "ミュージック", pt: "Música", zh: "音乐", es: "Música", de: "Musik", fr: "Musique", tr: "Müzik", tw: "音樂", ko: "음악"), "\u{E8D6}"),
+        (&FOLDERID_Videos, true, t!("Видео", "Videos", ja: "ビデオ", pt: "Vídeos", zh: "视频", fr: "Vidéos", tr: "Videolar", tw: "影片", ko: "동영상"), "\u{E714}"),
+    ].into_iter().filter_map(|(id, default, label, glyph)| {
         let path = crate::sh::known_dir(id).and_then(|p| normalize(&p))?;
-        path.is_dir().then_some(KnownFolder { path, label, glyph })
+        path.is_dir().then_some(KnownFolder { path, label, glyph, default })
     }).collect()
 }
 
@@ -56,7 +57,7 @@ pub fn same_path(a: &Path, b: &Path) -> bool {
 
 fn defaults(folders: &[KnownFolder]) -> Vec<PathBuf> {
     let mut paths = Vec::<PathBuf>::new();
-    for folder in folders {
+    for folder in folders.iter().filter(|f| f.default) {
         if !paths.iter().any(|p| same_path(p, &folder.path)) { paths.push(folder.path.clone()); }
     }
     paths
@@ -112,7 +113,7 @@ fn import_explorer(file: &Path, folders: &[KnownFolder]) -> io::Result<()> {
         if !paths.iter().any(|p| same_path(p, &path)) { paths.push(path); }
     }
     if paths.is_empty() { return Ok(()); } // nothing pinned in Explorer: keep the usual defaults
-    for folder in folders {
+    for folder in folders.iter().filter(|f| f.default) {
         if !paths.iter().any(|p| same_path(p, &folder.path)) { paths.push(folder.path.clone()); }
     }
     write_list(file, &paths)
@@ -225,8 +226,8 @@ mod tests {
     use super::*;
 
     fn folders() -> [KnownFolder; 2] {
-        [KnownFolder { path: r"C:\Users\ex\Desktop".into(), label: "Desktop", glyph: "" },
-            KnownFolder { path: r"D:\My Pictures".into(), label: "Pictures", glyph: "" }]
+        [KnownFolder { path: r"C:\Users\ex\Desktop".into(), label: "Desktop", glyph: "", default: true },
+            KnownFolder { path: r"D:\My Pictures".into(), label: "Pictures", glyph: "", default: true }]
     }
 
     #[test]

@@ -106,10 +106,10 @@ pub(super) fn desktop_menu_theme() -> PathBuf { icons_marker().with_file_name("d
 
 pub(super) fn desktop_scale_file() -> PathBuf { icons_marker().with_file_name("desktop-scale.txt") }
 
-/// "Hide Recycle Bin on the desktop" marker file (#1073); absent by default, so the bin shows.
-pub(super) fn bin_hidden_marker() -> PathBuf { icons_marker().with_file_name("desktop-bin-hidden.txt") }
+/// "Show Recycle Bin on the desktop" marker file (#1073). This fork starts without the bin: the file exists only once it is switched on.
+pub(super) fn bin_shown_marker() -> PathBuf { icons_marker().with_file_name("desktop-bin-shown.txt") }
 
-pub(super) fn bin_hidden() -> bool { bin_hidden_marker().exists() }
+pub(super) fn bin_hidden() -> bool { !bin_shown_marker().exists() }
 
 /// The desktop sizes, smallest first: the "Desktop size" menu and Ctrl+wheel step through them.
 pub(super) const DESKTOP_SIZES: [u32; 4] = [75, 85, 100, 125];
@@ -307,7 +307,7 @@ pub(super) unsafe fn bg_menu(h: HWND, at: Option<POINT>) {
         90 | 91 | 1000.. if desk() => return layouts_menu.run(h, id),
         7 => return set_icons_hidden(!icons_hidden()), // the list is still filled: no reload (#267)
         46 => { calc_dir_folder_sizes(h, false); return; }
-        45 => flip_marker(&bin_hidden_marker()), // the reload below adds or removes the Recycle Bin row (#1073)
+        45 => flip_marker(&bin_shown_marker()), // the reload below adds or removes the Recycle Bin row (#1073)
         44 => return flip_marker(&desktop_menu_theme()),
         16 => { SHOW_HIDDEN.fetch_xor(true, Relaxed); } // the reload below lists them
         17 => open_cmd(&dir),
