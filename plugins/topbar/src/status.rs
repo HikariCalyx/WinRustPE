@@ -99,10 +99,10 @@ pub(crate) fn network_present() -> bool {
     cfg!(test) || winrust_common::components::network_present()
 }
 
-/// Whether the quick settings panel opens: not on a standard bar whose sound and network are both stripped (its tiles and
-/// sliders are for those). The Oxid dock keeps its group as it is.
+/// Whether the quick settings panel opens: not on a system whose sound and network are both stripped (its tiles and sliders are
+/// for those).
 pub(crate) fn quick_panel_available() -> bool {
-    mac_dock() || sound_present() || network_present()
+    sound_present() || network_present()
 }
 
 pub(crate) fn wlan_present() -> Option<bool> {

@@ -587,7 +587,9 @@ pub(super) unsafe fn hit(hwnd: HWND, x: i32, y: i32) -> i32 {
         let d = x - l.sys.0;
         if mac_dock() {
             let st = mac::status().0;
-            return if d < st.lang { LANG } else if d < st.cuts.0 { WIFI_I } else if d < st.cuts.1 || BAT.get().0 < 0 { VOL_I } else { BAT_I };
+            let hit = if d < st.lang { LANG } else if d < st.cuts.0 { WIFI_I } else if d < st.cuts.1 || BAT.get().0 < 0 { VOL_I } else { BAT_I };
+            let gone = (hit == WIFI_I && !network_present()) || (hit == VOL_I && !sound_present());
+            return if gone || (matches!(hit, WIFI_I | VOL_I | BAT_I) && !quick_panel_available()) { NONE } else { hit };
         }
         let (lw, ww) = (sc(lang_slot()), sc(wifi_slot()));
         let hit = if d < lw { LANG } else if d < lw + ww { WIFI_I } else if d < lw + ww + sc(vol_slot()) { VOL_I } else if BAT.get().0 >= 0 { BAT_I } else { NONE };

@@ -71,27 +71,48 @@ pub(crate) struct Status {
 }
 
 /// `u`: px per unit (a symbol's box is 16 units); `vol_w`: the volume glyph's ink; `pct_w`: the percentage's text,
-/// None without a battery.
-pub(crate) fn status_layout(u: f32, vol_w: i32, pct_w: Option<i32>) -> Status {
+/// None without a battery. 'net' and 'snd' say whether the network symbol and the volume are there (a trimmed WinPE has
+/// neither service): an absent part takes no room and its range between the 'cuts' is empty.
+pub(crate) fn status_layout(u: f32, vol_w: i32, pct_w: Option<i32>, net: bool, snd: bool) -> Status {
     let r = |v: f32| (v * u).round() as i32;
     let (pad, gap) = (r(9.0), r(9.0));
     let (lang, size) = (r(36.0), r(13.5)); // as tall as the volume glyph's ink
     let wifi_w = (size as f32 * 1.25).round() as i32;
     let pill = lang + r(2.0);
-    let x0 = pill + pad;
-    let vol = x0 + wifi_w + gap;
-    let mut st = Status { lang, pill, wifi: (x0 + wifi_w / 2, size), vol, bat: (-1, r(22.0), r(11.0)), cuts: (vol - gap / 2, i32::MAX), ..Default::default() };
-    let mut end = vol + vol_w;
-    if let Some(pw) = pct_w {
-        st.bat.0 = end + gap;
-        st.cuts.1 = st.bat.0 - gap / 2;
-        st.pct = st.bat.0 + st.bat.1 + r(2.5) + r(5.5); // after the battery's nub
-        end = st.pct + pw;
+    let mut x = pill + pad;
+    let mut st = Status { lang, pill, wifi: (0, size), vol: 0, bat: (-1, r(22.0), r(11.0)), cuts: (pill, i32::MAX), ..Default::default() };
+    let mut any = false;
+    if net {
+        st.wifi.0 = x + wifi_w / 2;
+        x += wifi_w;
+        st.cuts.0 = x + gap / 2;
+        any = true;
     }
-    st.w = end + pad;
+    if snd {
+        if any {
+            x += gap;
+        }
+        st.vol = x;
+        x += vol_w;
+        any = true;
+    } else {
+        st.cuts.1 = st.cuts.0;
+    }
+    if let Some(pw) = pct_w {
+        if any {
+            x += gap;
+        }
+        st.bat.0 = x;
+        if snd {
+            st.cuts.1 = x - gap / 2;
+        }
+        st.pct = x + st.bat.1 + r(2.5) + r(5.5); // after the battery's nub
+        x = st.pct + pw;
+        any = true;
+    }
+    st.w = if any { x + pad } else { pill }; // nothing in the pill: the language slot alone
     st
 }
-
 thread_local! {
     static STATUS: Cell<(u64, Status, [i32; 4])> = const { Cell::new((0, Status { lang: 0, pill: 0, wifi: (0, 0), vol: 0, bat: (0, 0, 0), pct: 0, cuts: (0, 0), w: 0 }, [0; 4])) };
 }
@@ -124,7 +145,7 @@ pub(crate) unsafe fn status() -> (Status, [i32; 4]) {
     let pw = (pct >= 0).then(|| text_size(dc, f_small, &format!("{pct}%")).0);
     SelectObject(dc, old);
     DeleteDC(dc);
-    let st = status_layout(u, ink[1], pw);
+    let st = status_layout(u, ink[1], pw, network_present(), sound_present());
     STATUS.set((key, st, ink));
     (st, ink)
 }
@@ -1016,14 +1037,18 @@ pub(crate) unsafe fn paint(dc: HDC, cr: RECT, fonts: [HFONT; 4]) {
     wash(dc, grp, tg * 0.1 + press_t(WIFI_I).max(press_t(VOL_I)).max(press_t(BAT_I)) * 0.07, sc(8));
     SelectObject(dc, f_small);
     paint_language(dc, cell(tb.left, st.lang), mix(ink, pal().dim, 0.3));
-    net_icon(dc, tb.left + st.wifi.0, mid, st.wifi.1, f_glyph);
+    if network_present() {
+        net_icon(dc, tb.left + st.wifi.0, mid, st.wifi.1, f_glyph);
+    }
     SelectObject(dc, f_glyph);
     let (vol, muted) = VOL.get();
     let vg = if muted || vol == 0 { "\u{E74F}" } else if vol < 34 { "\u{E993}" } else if vol < 67 { "\u{E994}" } else { "\u{E995}" };
     // by its ink, not its cell: the speaker starts where the layout says and stands level with its neighbours
     SetTextColor(dc, if muted { BAD } else { ink });
     let vw = wide(vg);
-    windows_sys::Win32::Graphics::Gdi::TextOutW(dc, tb.left + st.vol - vink[0], mid - vink[3] / 2 - vink[2], vw.as_ptr(), vw.len() as i32 - 1);
+    if sound_present() {
+        windows_sys::Win32::Graphics::Gdi::TextOutW(dc, tb.left + st.vol - vink[0], mid - vink[3] / 2 - vink[2], vw.as_ptr(), vw.len() as i32 - 1);
+    }
     let (pct, ac) = BAT.get();
     if pct >= 0 {
         // the battery: a rounded outline, the charge as a fill, the percentage beside it
