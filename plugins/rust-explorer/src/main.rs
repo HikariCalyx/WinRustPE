@@ -2890,6 +2890,8 @@ fn main() {
         return;
     }
     let desktop = env::args().nth(1).as_deref() == Some("--desktop");
+    // WinPE is a repair system: its files are what you came for, hidden or not. The desktop hides them regardless (listing.rs).
+    if winrust_common::is_winpe() { SHOW_HIDDEN.store(true, Relaxed); }
     let _desktop_guard = if desktop {
         match claim_desktop_instance() {
             Some(g) => Some(g),
