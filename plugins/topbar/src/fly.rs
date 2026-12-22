@@ -707,7 +707,7 @@ fn rects(k: Kind) -> Vec<(RECT, Act)> {
                                 nodes_v.push((rc, Act::App(idx)));
                             }
                         }
-                        StartNode::SectionHeader { .. } | StartNode::LetterHeader { .. } => {}
+                        StartNode::SectionHeader { .. } => {}
                     }
                 }
                 nodes_v

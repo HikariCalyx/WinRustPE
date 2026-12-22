@@ -6,7 +6,6 @@ use super::*;
 pub(super) const START_HEADER_H: i32 = 34;
 pub(super) const PIN_H: i32 = 86;
 pub(super) const LIST_H: i32 = 40;
-pub(super) const LETTER_H: i32 = 24;
 pub(super) const SECTION_GAP: i32 = 20;
 pub(super) const WHEEL_STEP: i32 = 80;
 pub(super) const GROUP_COLS: usize = 4;
@@ -119,7 +118,6 @@ pub(super) fn default_group_name() -> &'static str {
 #[derive(Clone)]
 pub(super) enum StartNode {
     SectionHeader { text: &'static str, top: i32, bottom: i32 },
-    LetterHeader { label: String, top: i32, bottom: i32 },
     PinTile { idx: usize, left: i32, top: i32, right: i32, bottom: i32 },
     AppRow { idx: usize, left: i32, top: i32, right: i32, bottom: i32, tile: bool },
 }
@@ -153,13 +151,6 @@ pub(super) fn all_grid() -> bool {
 fn visible_pin_count(query_empty: bool) -> usize {
     let pin_count = if query_empty { lock_pins().items.len() } else { 0 };
     crate::start_pins::visible_pin_count(crate::opt(crate::Opt::NoStartPins), query_empty, pin_count)
-}
-
-pub(super) fn letter_bucket(name: &str) -> String {
-    match name.trim_start().chars().next() {
-        Some(c) if c.is_alphabetic() => c.to_uppercase().to_string(),
-        _ => "#".to_string(),
-    }
 }
 
 /// Unified vertical layout for Start's single scrollable page in logical px relative to `list_y()`.
@@ -272,21 +263,8 @@ pub(super) fn start_layout(w: i32) -> StartLayout {
         }
         y += (app_count - recent_count).div_ceil(GRID_COLS) as i32 * GRID_H;
     } else if query_empty {
-        let apps = lock_apps();
-        let open_folder = lock_open_group().clone();
-        let mut last_bucket: Option<String> = None;
-        for (idx, &ai) in f.iter().enumerate().skip(recent_count) {
-            if let Some(app) = apps.get(ai) {
-                let is_folder_child = !app.is_group && !open_folder.is_empty() && group_of(&app.path_str) == Some(open_folder.as_str());
-                if !is_folder_child {
-                    let bucket = letter_bucket(&app.name);
-                    if last_bucket.as_deref() != Some(bucket.as_str()) {
-                        nodes.push(StartNode::LetterHeader { label: bucket.clone(), top: y, bottom: y + LETTER_H });
-                        y += LETTER_H;
-                        last_bucket = Some(bucket);
-                    }
-                }
-            }
+        // one plain list: grouping by the first character does not suit CJK names (this fork has no letter headers)
+        for idx in recent_count..app_count {
             nodes.push(StartNode::AppRow { idx, left: 12, top: y, right: w - 12, bottom: y + LIST_H, tile: false });
             y += LIST_H;
         }

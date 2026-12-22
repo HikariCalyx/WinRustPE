@@ -827,7 +827,7 @@ unsafe fn draw_start_footer(dc: HDC, w: i32, h: i32, f_glyph: HFONT, f_small: HF
 }
 
 #[allow(clippy::too_many_arguments)]
-pub(super) unsafe fn paint_start(dc: HDC, _k: Kind, w: i32, h: i32, f_txt: HFONT, f_small: HFONT, f_glyph: HFONT, f_semi: HFONT, f_title: HFONT, f_label: HFONT) {
+pub(super) unsafe fn paint_start(dc: HDC, _k: Kind, w: i32, h: i32, f_txt: HFONT, f_small: HFONT, f_glyph: HFONT, f_semi: HFONT, f_title: HFONT) {
     let card = card();
     let px = icon_px();
     let over = OVER.get();
@@ -883,14 +883,6 @@ pub(super) unsafe fn paint_start(dc: HDC, _k: Kind, w: i32, h: i32, f_txt: HFONT
                 if rc.bottom > sc(vp_top) && rc.top < sc(vp_bot) {
                     SelectObject(dc, f_semi);
                     text(dc, heading, rc, pal().text, DT_LEFT);
-                    SelectObject(dc, f_txt);
-                }
-            }
-            StartNode::LetterHeader { label, top, bottom } => {
-                let rc = start_node_rect(24, *top, w - 24, *bottom, sy);
-                if rc.bottom > sc(vp_top) && rc.top < sc(vp_bot) {
-                    SelectObject(dc, f_label);
-                    text(dc, label, rc, pal().text, DT_LEFT);
                     SelectObject(dc, f_txt);
                 }
             }
