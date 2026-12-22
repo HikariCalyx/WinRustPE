@@ -813,9 +813,9 @@ unsafe fn tip_cx(l: &Layout, h: i32) -> i32 {
         POW_R | POW_S | POW_H | KEYB => l.power.0 + power_keys().iter().position(|&k| k == h).unwrap_or(0) as i32 * sc(32) + sc(16),
         CPU_METER => l.wid.0 + widgets::meter_width() / 2,
         LANG => l.sys.0 + sc(lang_slot()) / 2,
-        WIFI_I => l.sys.0 + sc(lang_slot()) + sc(SYS_WIFI) / 2,
-        VOL_I => l.sys.0 + sc(lang_slot()) + sc(SYS_WIFI) + sc(SYS_VOL) / 2,
-        BAT_I => l.sys.0 + sc(lang_slot()) + sc(SYS_WIFI) + sc(SYS_VOL) + sc(SYS_BAT) / 2,
+        WIFI_I => l.sys.0 + sc(lang_slot()) + sc(wifi_slot()) / 2,
+        VOL_I => l.sys.0 + sc(lang_slot()) + sc(wifi_slot()) + sc(vol_slot()) / 2,
+        BAT_I => l.sys.0 + sc(lang_slot()) + sc(wifi_slot()) + sc(vol_slot()) + sc(SYS_BAT) / 2,
         t if (TAPP..TAPP + 100).contains(&t) => l.apps.0 + (t - TAPP - i32::from(!tray::chevron_shown())).max(0) * sc(24) + sc(12),
         i => l.btn_pos(i) + l.btn_width(i) / 2,
     }

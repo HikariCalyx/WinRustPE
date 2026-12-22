@@ -173,13 +173,22 @@ pub(super) fn lang_slot() -> i32 {
     if !vert() && !has_icon() && LANG_LABEL.with_borrow(|s| s.chars().count() == 1) { 28 } else { SYS_LANG }
 }
 
+/// The slots of the network and volume symbols: none where the services behind them are stripped (a trimmed WinPE).
+pub(super) fn wifi_slot() -> i32 {
+    if network_present() { SYS_WIFI } else { 0 }
+}
+
+pub(super) fn vol_slot() -> i32 {
+    if sound_present() { SYS_VOL } else { 0 }
+}
+
 /// The width of the right group: exactly what paint() draws at those offsets. A wider slot was a hole between the
 /// volume icon and the clock (and a click on empty space opened the battery panel).
 pub(super) fn sys_w() -> i32 {
     if mac_dock() {
         return unsafe { mac::status().0.w }; // the Oxid dock lays the group out by its symbols' ink
     }
-    sc(lang_slot() + SYS_WIFI + SYS_VOL + SYS_END + if BAT.get().0 >= 0 { SYS_BAT } else { 0 })
+    sc(lang_slot() + wifi_slot() + vol_slot() + SYS_END + if BAT.get().0 >= 0 { SYS_BAT } else { 0 })
 }
 
 /// Width and height of `s` in the font `f` of `dc`.

@@ -89,6 +89,31 @@ thread_local! {
     static WLAN: Cell<usize> = const { Cell::new(0) }; // WLAN client handle, opened once (opening it talks to wlansvc every time)
 }
 
+fn service_present(name: &str) -> bool {
+    winrust_common::reg::exists(&format!(r"HKLM\SYSTEM\CurrentControlSet\Services\{name}"), None)
+}
+
+/// Whether the sound stack is there: the Windows Audio service and its dll. A trimmed image (WinPE, Server Core) has neither, and
+/// then the bar has no volume symbol to show. Asked once; always yes under test.
+pub(crate) fn sound_present() -> bool {
+    static P: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    cfg!(test) || *P.get_or_init(|| {
+        service_present("Audiosrv") && std::env::var_os("SystemRoot").is_some_and(|r| std::path::Path::new(&r).join(r"System32\audiosrv.dll").is_file())
+    })
+}
+
+/// Whether the network stack is there: any of the DHCP client, Network Location Awareness and WLAN AutoConfig services.
+pub(crate) fn network_present() -> bool {
+    static P: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    cfg!(test) || *P.get_or_init(|| ["Dhcp", "NlaSvc", "WlanSvc"].iter().any(|s| service_present(s)))
+}
+
+/// Whether the quick settings panel opens: not on a standard bar whose sound and network are both stripped (its tiles and
+/// sliders are for those). The Oxid dock keeps its group as it is.
+pub(crate) fn quick_panel_available() -> bool {
+    mac_dock() || sound_present() || network_present()
+}
+
 pub(crate) fn wlan_present() -> Option<bool> {
     match HAS_WLAN.load(Relaxed) {
         0 => Some(false),

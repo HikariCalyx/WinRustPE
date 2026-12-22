@@ -589,8 +589,10 @@ pub(super) unsafe fn hit(hwnd: HWND, x: i32, y: i32) -> i32 {
             let st = mac::status().0;
             return if d < st.lang { LANG } else if d < st.cuts.0 { WIFI_I } else if d < st.cuts.1 || BAT.get().0 < 0 { VOL_I } else { BAT_I };
         }
-        let (lw, ww) = (sc(lang_slot()), sc(SYS_WIFI));
-        return if d < lw { LANG } else if d < lw + ww { WIFI_I } else if d < lw + ww + sc(SYS_VOL) { VOL_I } else if BAT.get().0 >= 0 { BAT_I } else { NONE };
+        let (lw, ww) = (sc(lang_slot()), sc(wifi_slot()));
+        let hit = if d < lw { LANG } else if d < lw + ww { WIFI_I } else if d < lw + ww + sc(vol_slot()) { VOL_I } else if BAT.get().0 >= 0 { BAT_I } else { NONE };
+        // the battery (alone, where the panel behind it is stripped) is only a reading
+        return if matches!(hit, WIFI_I | VOL_I | BAT_I) && !quick_panel_available() { NONE } else { hit };
     }
     if x >= l.wid.0 {
         return if x < l.wid.0 + widgets::meter_width() { CPU_METER } else { NONE };

@@ -1063,6 +1063,9 @@ unsafe fn begin_state_reads(hw: HWND, k: Kind) {
 }
 
 pub fn toggle(k: Kind) {
+    if k == Kind::Quick && !crate::quick_panel_available() {
+        return; // sound and network are stripped from this system: the panel has nothing to switch
+    }
     if k == Kind::Cal && CAL_MINI.replace(false) && FLY.get() == Some(Kind::Cal) {
         close(); // the island's month is open: the bar's clock asks for the whole calendar instead
     }
