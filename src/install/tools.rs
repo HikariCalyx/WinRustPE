@@ -182,12 +182,22 @@ fn wt_unlink() {
     }
 }
 
+/// WinPE and Server Core have no Media Foundation player (mfplay.dll), so a Player shortcut would only open an error there.
+fn no_media_player() -> bool {
+    i18n::reg::exists(r"HKLM\SYSTEM\CurrentControlSet\Control\MiniNT", None) // present only while running WinPE
+        || reg_str(r"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion", "InstallationType").is_some_and(|t| t.eq_ignore_ascii_case("Server Core"))
+}
+
 /// Shortcuts, then Windows' own programs are redirected to ours.
 pub(crate) fn wt_install() -> Result<(), String> {
     tool_install("wintools.exe", &wt_dir(), None)?;
     wt_unlink(); // the language may have changed since the last install
     let exe = wt_dir().join("wintools.exe");
+    let skip_player = no_media_player();
     for (i, (ru, en, tool)) in WT_LINKS.into_iter().enumerate() {
+        if skip_player && tool == "player" {
+            continue; // the icon index stays the position in WT_LINKS
+        }
         // WScript.Shell cannot save a Cyrillic file name: save the English one, then rename
         let made = start_lnk(en);
         let script = format!("$s=(New-Object -ComObject WScript.Shell).CreateShortcut('{}'); $s.TargetPath='{}'; $s.Arguments='{tool}'; $s.IconLocation='{},{i}'; $s.Save()", made.display(), exe.display(), exe.display());
