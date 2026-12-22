@@ -26,6 +26,10 @@ name = "update-version"
 path = "src/update/version.rs"
 
 [[test]]
+name = "install-blank-ico"
+path = "src/install/blank_ico.rs"
+
+[[test]]
 name = "install-put"
 path = "src/install/put.rs"
 

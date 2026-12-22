@@ -80,11 +80,13 @@ pub(crate) fn bar_install() -> Result<(), String> {
             let _ = winrust_common::launch::program(&dst.to_string_lossy()); // normal user token, like rs-launcher
         }
         soft(t!("профиль PowerShell не записан", "PowerShell profile was not written", ja: "PowerShell プロファイルを書き込めませんでした", pt: "o perfil do PowerShell não foi gravado", zh: "PowerShell 配置文件未写入", es: "no se escribió el perfil de PowerShell", de: "Das PowerShell-Profil wurde nicht geschrieben", fr: "le profil PowerShell n’a pas été écrit", tr: "PowerShell profili yazılamadı", tw: "未寫入 PowerShell 設定檔", ko: "PowerShell 프로필이 기록되지 않았습니다"), profile_install()); // a shell nicety, must not fail the bar install
+        hide_overlays_soft(); // cosmetic: no shortcut arrow, no UAC shield
         Ok(())
     })
 }
 
 pub(crate) fn bar_uninstall() -> Result<(), String> {
+    show_overlays_soft(rx_dir().join("rust-explorer.exe").is_file()); // rust-explorer keeps them hidden while it is installed
     let _ = run("reg", &["delete", RUN_KEY, "/v", "topbar", "/f"]);
     let _ = crate::task::delete("topbar");
     let _ = run("reg", &["delete", RUN_KEY, "/v", "reshell", "/f"]);

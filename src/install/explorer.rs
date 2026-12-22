@@ -445,6 +445,7 @@ pub(crate) fn rx_install() -> Result<(), String> {
         if !(task_ok && crate::task::run("rs-overlay").is_ok()) {
             let _ = Command::new("explorer.exe").arg(&lnk).spawn();
         }
+        hide_overlays_soft(); // cosmetic: no shortcut arrow, no UAC shield
         Ok(())
     });
     // An update that failed after the overlay was stopped (the antivirus took the new rs-shell.exe, a registry write was
@@ -490,6 +491,7 @@ pub(crate) fn rx_uninstall() -> Result<(), String> {
     // Complete the shell hand-off even if a service failed to return to its saved state.
     service_restore?;
     let _ = fs::remove_file(start_lnk("Rust Explorer"));
+    show_overlays_soft(bar_dir().join("topbar.exe").is_file()); // topbar keeps them hidden while it is installed
     let remove_snapshot = run("reg", &["delete", RX_STATE, "/f"]);
     if has_snapshot {
         remove_snapshot?;
