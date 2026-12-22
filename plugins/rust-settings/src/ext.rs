@@ -59,6 +59,17 @@ pub fn proxy_changed() {
 
 // ---- VPN ----
 
+/// rasapi32.dll exists. It is delay-loaded (build.rs) because a stripped-down WinPE has none: a call into it would end the
+/// process, so every Ras* call below asks this first, and the VPN rows are left out without it.
+pub fn ras_api() -> bool {
+    static OK: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *OK.get_or_init(|| {
+        use windows_sys::Win32::System::LibraryLoader::{LOAD_LIBRARY_SEARCH_SYSTEM32, LoadLibraryExW};
+        let name = wide("rasapi32.dll");
+        !unsafe { LoadLibraryExW(name.as_ptr(), std::ptr::null_mut(), LOAD_LIBRARY_SEARCH_SYSTEM32) }.is_null() // stays loaded for the delay-load stubs
+    })
+}
+
 #[derive(Clone, Debug)]
 pub struct Vpn {
     pub name: String,
@@ -72,6 +83,9 @@ fn user_pbk() -> Option<String> {
 }
 
 fn entries(pbk: Option<&str>) -> Vec<String> {
+    if !ras_api() {
+        return vec![];
+    }
     let w = pbk.map(wide);
     let (mut cb, mut n) = (size_of::<RASENTRYNAMEW>() as u32, 0u32);
     let mut v: Vec<RASENTRYNAMEW> = vec![unsafe { std::mem::zeroed() }; 1];
@@ -90,6 +104,9 @@ fn entries(pbk: Option<&str>) -> Vec<String> {
 }
 
 fn active() -> Vec<(String, HRASCONN)> {
+    if !ras_api() {
+        return vec![];
+    }
     let (mut cb, mut n) = (size_of::<RASCONNW>() as u32, 0u32);
     let mut v: Vec<RASCONNW> = vec![unsafe { std::mem::zeroed() }; 1];
     v[0].dwSize = cb;
@@ -121,7 +138,7 @@ pub fn vpns() -> Vec<Vpn> {
 
 pub fn ras_error(code: u32) -> String {
     let mut buf = [0u16; 256];
-    if unsafe { RasGetErrorStringW(code, buf.as_mut_ptr(), buf.len() as u32) } == 0 {
+    if ras_api() && unsafe { RasGetErrorStringW(code, buf.as_mut_ptr(), buf.len() as u32) } == 0 {
         let s = utf16(&buf);
         if !s.is_empty() {
             return s;
@@ -132,6 +149,9 @@ pub fn ras_error(code: u32) -> String {
 
 /// Dials a profile with the credentials Windows saved for it. Blocks until it is up or has failed: call from a thread.
 pub fn dial(name: &str, pbk: Option<&str>) -> Result<(), String> {
+    if !ras_api() {
+        return Err("rasapi32.dll".into());
+    }
     unsafe {
         let mut p: RASDIALPARAMSW = std::mem::zeroed();
         p.dwSize = size_of::<RASDIALPARAMSW>() as u32;
