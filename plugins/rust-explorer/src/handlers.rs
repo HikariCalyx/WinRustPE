@@ -468,7 +468,8 @@ unsafe fn list_menu(h: HWND, i: isize, at: POINT) {
             menu::item(menu, 1, "\u{E838}", t!("Открыть", "Open", ja: "開く", pt: "Abrir", zh: "打开", es: "Abrir", de: "Öffnen", fr: "Ouvrir", tr: "Aç", tw: "開啟", ko: "열기"), false);
             menu::item(menu, 3, "\u{E8A7}", open_tab_label(), false);
             menu::item(menu, 2, "\u{E946}", t!("Свойства", "Properties", ja: "プロパティ", pt: "Propriedades", zh: "属性", es: "Propiedades", de: "Eigenschaften", fr: "Propriétés", tr: "Özellikler", tw: "內容", ko: "속성"), false);
-            match menu::track(h, menu) { 1 => load(h, drive), 3 => tab_open(drive), 2 => properties(&drive), _ => {} }
+            if can_format(&drive) { menu::item(menu, 4, "\u{EDA2}", format_label(), false); }
+            match menu::track(h, menu) { 1 => load(h, drive), 3 => tab_open(drive), 2 => properties(&drive), 4 => format_drive(h, &drive), _ => {} }
         } else { bg_menu(h, Some(at)); }
         return;
     }

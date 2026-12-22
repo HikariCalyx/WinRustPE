@@ -168,6 +168,7 @@ pub(super) fn open_label() -> &'static str { t!("Открыть", "Open", ja: "�
 
 pub(super) fn copy_path_label() -> &'static str { t!("Копировать как путь", "Copy as path", pt: "Copiar como caminho", zh: "复制文件地址", es: "Copiar como ruta", de: "Als Pfad kopieren", fr: "Copier en tant que chemin d’accès", ja: "パスのコピー", tw: "複製檔案路徑", ko: "경로로 복사") }
 
+pub(super) fn format_label() -> &'static str { t!("Форматировать…", "Format…", ja: "フォーマット…", pt: "Formatar…", zh: "格式化…", es: "Formatear…", de: "Formatieren…", fr: "Formater…", tr: "Biçimlendir…", tw: "格式化…", ko: "포맷…") }
 pub(super) fn properties_label() -> &'static str { t!("Свойства", "Properties", ja: "プロパティ", pt: "Propriedades", zh: "属性", es: "Propiedades", de: "Eigenschaften", fr: "Propriétés", tr: "Özellikler", tw: "內容", ko: "속성") }
 
 pub(super) fn more_label() -> &'static str { t!("Дополнительные параметры", "Show more options", pt: "Mostrar mais opções", zh: "显示更多选项", es: "Mostrar más opciones", de: "Weitere Optionen anzeigen", fr: "Afficher plus d’options", ja: "その他のオプションを表示", tw: "顯示更多選項", ko: "추가 옵션 표시") }
@@ -392,6 +393,7 @@ fn quick_nav_menu(h: HWND, path: &Path, pinned: bool, at: POINT) -> u32 {
             if winrust_common::is_winpe() { add(MENU_CMD_ADMIN, "\u{E756}", cmd_admin_label()); }
             else if wt().is_some() { add(MENU_TERM, "\u{E756}", term_label()); } else { add(MENU_CMD, "\u{E756}", cmd_label()); }
             add(MENU_PROPERTIES, "\u{E946}", properties_label());
+            if can_format(path) { add(MENU_FORMAT, "\u{EDA2}", format_label()); }
         }
         menu::sep(m);
         add(MENU_MORE, "\u{E712}", more_label());
@@ -432,6 +434,7 @@ pub(super) fn nav_menu(h: HWND, path: PathBuf, pinned_row: bool, at: POINT) {
         Ok(sh::MenuChoice::Custom(MENU_CMD)) => open_cmd(&path),
         Ok(sh::MenuChoice::Custom(MENU_CMD_ADMIN)) => open_admin(h, &path, false),
         Ok(sh::MenuChoice::Custom(MENU_PROPERTIES)) => properties(&path),
+        Ok(sh::MenuChoice::Custom(MENU_FORMAT)) => format_drive(h, &path),
         Ok(_) => ui::nav_refresh(), // e.g. a drive was ejected
         Err(_) if pinned_row => unsafe {
             // The Shell may not have a menu for a disconnected folder. Its shortcut can still be removed.

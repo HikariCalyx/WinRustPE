@@ -30,6 +30,63 @@ pub(super) fn properties(path: &PathBuf) {
     unsafe { ShellExecuteExW(&mut sei) };
 }
 
+/// The letter of `path` when it is the root of a drive (`X:\`), else None.
+fn drive_root_letter(path: &Path) -> Option<char> {
+    let b = path.to_str()?.as_bytes();
+    (b.len() == 3 && b[0].is_ascii_alphabetic() && &b[1..] == b":\\").then(|| b[0].to_ascii_uppercase() as char)
+}
+/// Whether a drive's menu offers Format...: the root of a local or removable disk (GetDriveType 3 or 2), never the drive
+/// Windows runs from (`system`: C on a regular install, X in WinPE).
+pub(super) fn format_allowed(letter: char, drive_type: u32, system: char) -> bool {
+    matches!(drive_type, 2 | 3) && !letter.eq_ignore_ascii_case(&system)
+}
+/// The drive Windows runs from, from %SystemRoot%; C when it is not set.
+fn system_drive() -> char {
+    env::var("SystemRoot").ok().and_then(|r| r.chars().next()).filter(char::is_ascii_alphabetic).map_or('C', |c| c.to_ascii_uppercase())
+}
+pub(super) fn can_format(path: &Path) -> bool {
+    let Some(letter) = drive_root_letter(path) else { return false };
+    let kind = unsafe { windows_sys::Win32::Storage::FileSystem::GetDriveTypeW(w(&format!("{letter}:\\")).as_ptr()) };
+    format_allowed(letter, kind, system_drive())
+}
+/// Whether SHFormatDrive's result `r` means the dialog could not be used. Closing the dialog without formatting also returns
+/// SHFMT_ERROR (0xFFFFFFFF) on current Windows, the same as a failure, so an error counts only when it came back at once:
+/// nobody reads and closes the dialog in under `QUICK_MS`. "This drive cannot be formatted" (0xFFFFFFFD) always counts.
+fn format_failed(r: u32, elapsed_ms: u128) -> bool {
+    const QUICK_MS: u128 = 800;
+    const SHFMT_ERROR: u32 = 0xFFFF_FFFF;
+    const SHFMT_NOFORMAT: u32 = 0xFFFF_FFFD;
+    r == SHFMT_NOFORMAT || (r == SHFMT_ERROR && elapsed_ms < QUICK_MS)
+}/// The Shell's Format dialog for the drive `path` (its root), then the drive lists are read again.
+pub(super) fn format_drive(h: HWND, path: &Path) {
+    let Some(letter) = drive_root_letter(path).filter(|_| can_format(path)) else { return };
+    const SHFMT_ID_DEFAULT: u32 = 0xFFFF;
+    let began = std::time::Instant::now();
+    let r = unsafe { SHFormatDrive(h, letter as u32 - 'A' as u32, SHFMT_ID_DEFAULT, 0) };
+    if format_failed(r, began.elapsed().as_millis()) {
+        warn(h, &tf!("Не удалось открыть окно форматирования диска {}:. Используйте команду format.", "Couldn't open the Format dialog for drive {}:. Use the format command instead.",
+            ja: "ドライブ {}: のフォーマット ダイアログを開けませんでした。format コマンドを使用してください。", pt: "Não foi possível abrir a caixa Formatar da unidade {}:. Use o comando format.", zh: "无法打开驱动器 {}: 的格式化对话框。请改用 format 命令。",
+            es: "No se pudo abrir el cuadro Formatear de la unidad {}:. Use el comando format.", de: "Das Formatieren-Fenster für Laufwerk {}: konnte nicht geöffnet werden. Verwenden Sie den Befehl format.",
+            fr: "Impossible d’ouvrir la boîte Formater du lecteur {}:. Utilisez la commande format.", letter));
+    }
+    ui::nav_refresh();
+    if this_pc(&cur_dir()) { reload(h); }
+}
+#[cfg(test)]
+#[test]
+fn a_cancelled_format_dialog_is_not_a_failure() {
+    assert!(!format_failed(0xFFFF_FFFF, 5_000) && !format_failed(0xFFFF_FFFE, 10) && !format_failed(0, 10)); // closed by the user, cancel, done
+    assert!(format_failed(0xFFFF_FFFF, 40) && format_failed(0xFFFF_FFFD, 5_000)); // never appeared, cannot be formatted
+}
+#[cfg(test)]
+#[test]
+fn format_is_offered_for_data_disks_only() {
+    assert!(format_allowed('E', 3, 'C') && format_allowed('f', 2, 'X'));
+    assert!(!format_allowed('C', 3, 'C') && !format_allowed('x', 3, 'X')); // the system drive
+    assert!(!format_allowed('D', 5, 'C') && !format_allowed('Z', 4, 'C')); // optical, network
+    assert_eq!(drive_root_letter(Path::new(r"e:\")), Some('E'));
+    assert_eq!(drive_root_letter(Path::new(r"E:\Docs")), None);
+}
 pub(super) fn properties_many(h: HWND, paths: &[PathBuf]) {
     match paths {
         [] => {}
