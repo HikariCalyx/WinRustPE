@@ -95,6 +95,13 @@ pub fn reveal(path: &str) {
 
 pub const THIS_PC: &str = "shell:MyComputerFolder";
 
+/// Running in WinPE: its boot has the `MiniNT` key. There every program runs as SYSTEM (no UAC, no sign-in) and PowerShell,
+/// Windows Terminal and the Media Foundation player are missing. Asked once.
+pub fn is_winpe() -> bool {
+    static PE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *PE.get_or_init(|| reg::exists(r"HKLM\SYSTEM\CurrentControlSet\Control\MiniNT", None))
+}
+
 pub fn is_this_pc_address(address: &str) -> bool {
     [THIS_PC, "::{20D04FE0-3AEA-1069-A2D8-08002B30309D}", "shell:::{20D04FE0-3AEA-1069-A2D8-08002B30309D}"]
         .iter().any(|known| address.eq_ignore_ascii_case(known))

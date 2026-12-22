@@ -82,6 +82,12 @@ pub(super) fn open_admin(h: HWND, dir: &Path, ps: bool) {
     if n == 0 || n >= sys.len() { return; }
     let sys = PathBuf::from(String::from_utf16_lossy(&sys[..n]));
     let d = dir.to_string_lossy();
+    if !ps && winrust_common::is_winpe() {
+        // WinPE has no UAC and everything runs as SYSTEM: cmd is already "as administrator", and runas has nobody to ask
+        use std::os::windows::process::CommandExt;
+        let _ = std::process::Command::new(sys.join("cmd.exe")).raw_arg(cmd_args(&d)).current_dir(dir).spawn();
+        return;
+    }
     let (exe, args) = if ps { (sys.join(r"WindowsPowerShell\v1.0\powershell.exe"), format!("-NoExit -Command \"{}\"", ps_cd(&d))) } else { (sys.join("cmd.exe"), cmd_args(&d)) };
     let (f, a, v, cwd) = (w(&exe.to_string_lossy()), w(&args), w("runas"), w(&d));
     let mut sei: SHELLEXECUTEINFOW = unsafe { std::mem::zeroed() };
@@ -208,7 +214,8 @@ pub(super) fn quick_menu(h: HWND, paths: &[PathBuf], extra: &[(u32, &str)], at: 
         menu::sep(m);
         reuse(MENU_EXTRACT, "\u{E896}");
         reuse(MENU_ZIP, "\u{E8B7}");
-        reuse(if extra.iter().any(|e| e.0 == MENU_TERM) { MENU_TERM } else { MENU_CMD }, "\u{E756}");
+        let term = if extra.iter().any(|e| e.0 == MENU_TERM) { MENU_TERM } else if winrust_common::is_winpe() { MENU_CMD_ADMIN } else { MENU_CMD };
+        reuse(term, "\u{E756}");
         reuse(MENU_CODE, "\u{E943}");
         reuse(MENU_PIN, "\u{E718}");
         menu::sep(m);
@@ -232,8 +239,14 @@ pub(super) fn item_menu(h: HWND, dir: &Path, paths: &[PathBuf], at: Option<POINT
     }
     let here = match paths { [p] if p.is_dir() => p.as_path(), _ => dir };
     if console_dir(here) {
-        if wt().is_some() { extra.insert(1, (MENU_TERM, term_label())); }
-        extra.splice(1..1, [(MENU_CMD_ADMIN, cmd_admin_label()), (MENU_PS_ADMIN, ps_admin_label())]);
+        if winrust_common::is_winpe() {
+            // no PowerShell or Windows Terminal there: one entry, a Command Prompt as administrator
+            extra.retain(|(id, _)| *id != MENU_CMD);
+            extra.insert(1, (MENU_CMD_ADMIN, cmd_admin_label()));
+        } else {
+            if wt().is_some() { extra.insert(1, (MENU_TERM, term_label())); }
+            extra.splice(1..1, [(MENU_CMD_ADMIN, cmd_admin_label()), (MENU_PS_ADMIN, ps_admin_label())]);
+        }
     } else {
         extra.retain(|(id, _)| *id != MENU_CMD);
     }
@@ -355,7 +368,8 @@ fn quick_nav_menu(h: HWND, path: &Path, pinned: bool, at: POINT) -> u32 {
         menu::sep(m);
         if real {
             add(MENU_COPY_PATH, "\u{E71B}", copy_path_label());
-            if wt().is_some() { add(MENU_TERM, "\u{E756}", term_label()); } else { add(MENU_CMD, "\u{E756}", cmd_label()); }
+            if winrust_common::is_winpe() { add(MENU_CMD_ADMIN, "\u{E756}", cmd_admin_label()); }
+            else if wt().is_some() { add(MENU_TERM, "\u{E756}", term_label()); } else { add(MENU_CMD, "\u{E756}", cmd_label()); }
             add(MENU_PROPERTIES, "\u{E946}", properties_label());
         }
         menu::sep(m);
@@ -395,6 +409,7 @@ pub(super) fn nav_menu(h: HWND, path: PathBuf, pinned_row: bool, at: POINT) {
         Ok(sh::MenuChoice::Custom(MENU_COPY_PATH)) => if let Err(e) = sh::clip_text(h, &path_text(std::slice::from_ref(&path))) { warn(h, &e.message()) },
         Ok(sh::MenuChoice::Custom(MENU_TERM)) => open_term(h, &path),
         Ok(sh::MenuChoice::Custom(MENU_CMD)) => open_cmd(&path),
+        Ok(sh::MenuChoice::Custom(MENU_CMD_ADMIN)) => open_admin(h, &path, false),
         Ok(sh::MenuChoice::Custom(MENU_PROPERTIES)) => properties(&path),
         Ok(_) => ui::nav_refresh(), // e.g. a drive was ejected
         Err(_) if pinned_row => unsafe {

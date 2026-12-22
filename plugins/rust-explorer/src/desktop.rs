@@ -228,7 +228,10 @@ pub(super) unsafe fn bg_menu(h: HWND, at: Option<POINT>) {
     menu::item(new, 2, "\u{E8A5}", new_text_label(), false);
     menu::submenu(m, "\u{E710}", new_label(), new);
     if sh::can_paste() { menu::item(m, 3, "\u{E77F}", paste_lbl, false); } else { menu::item_off(m, 3, "\u{E77F}", paste_lbl); }
-    if console_dir(&cur_dir()) {
+    if console_dir(&cur_dir()) && winrust_common::is_winpe() {
+        // no PowerShell or Windows Terminal in WinPE: one entry, a Command Prompt as administrator
+        menu::item(m, 33, "\u{E756}", term_label(), false);
+    } else if console_dir(&cur_dir()) {
         let term = CreatePopupMenu();
         menu::item(term, 17, "\u{E756}", t!("Открыть командную строку здесь", "Open cmd here", ja: "ここでコマンド プロンプトを開く", pt: "Abrir cmd aqui", zh: "在此处打开命令提示符", es: "Abrir cmd aquí", de: "Eingabeaufforderung hier öffnen", fr: "Ouvrir l’invite de commandes ici", tr: "cmd'yi burada aç", tw: "在此處開啟命令提示字元", ko: "여기서 명령 프롬프트 열기"), false);
         menu::item(term, 33, "\u{E7EF}", cmd_admin_label(), false);

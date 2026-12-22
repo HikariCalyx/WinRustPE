@@ -184,7 +184,7 @@ fn wt_unlink() {
 
 /// WinPE and Server Core have no Media Foundation player (mfplay.dll), so a Player shortcut would only open an error there.
 fn no_media_player() -> bool {
-    i18n::reg::exists(r"HKLM\SYSTEM\CurrentControlSet\Control\MiniNT", None) // present only while running WinPE
+    i18n::is_winpe()
         || reg_str(r"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion", "InstallationType").is_some_and(|t| t.eq_ignore_ascii_case("Server Core"))
 }
 
