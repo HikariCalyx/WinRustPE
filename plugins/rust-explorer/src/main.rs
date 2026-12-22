@@ -2048,7 +2048,7 @@ mod desk {
     }
 
     pub fn pos_file() -> PathBuf {
-        PathBuf::from(env::var_os("APPDATA").unwrap_or_default()).join(r"rust-explorer\desktop-icons.txt")
+        layouts::profile_dir("APPDATA", r"AppData\Roaming").join(r"rust-explorer\desktop-icons.txt")
     }
 
     /// Saved icon positions: name -> (x, y), from the top left of the primary monitor's icon area.

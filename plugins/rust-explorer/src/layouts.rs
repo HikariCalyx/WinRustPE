@@ -12,6 +12,16 @@ type Points = HashMap<String, (i32, i32)>;
 
 fn bad() -> io::Error { io::Error::new(io::ErrorKind::InvalidData, "Invalid icon layout") }
 
+// WinPE has no user profile: APPDATA and LOCALAPPDATA are unset. Only there, a missing or relative folder is replaced by
+// <system drive>\Users\Default (X:\Users\Default). `var` is APPDATA or LOCALAPPDATA, `sub` its place in a profile.
+// Elsewhere the variable is used as it is (empty if unset), and `Store::local` rejects a relative result.
+pub fn profile_dir(var: &str, sub: &str) -> PathBuf {
+    let set = env::var_os(var).map(PathBuf::from).unwrap_or_default();
+    if set.is_absolute() || !winrust_common::is_winpe() { return set; }
+    let drive = env::var("SystemDrive").ok().filter(|d| d.len() == 2 && d.ends_with(':')).unwrap_or_else(|| "X:".to_owned());
+    PathBuf::from(format!(r"{drive}\Users\Default")).join(sub)
+}
+
 // Unlike the legacy reader, reject partial lines and ambiguous or stacked positions.
 fn validate(text: &str) -> io::Result<((i32, i32), Points)> {
     if text.len() as u64 > MAX || !text.ends_with('\n') || text.contains('\0') { return Err(bad()); }
@@ -99,9 +109,9 @@ impl CopyPoint {
 pub struct Store { live: PathBuf, root: PathBuf }
 impl Store {
     pub fn local() -> io::Result<Self> {
-        let local = env::var_os("LOCALAPPDATA").map(PathBuf::from).filter(|p| p.is_absolute()).ok_or_else(bad)?;
+        let local = profile_dir("LOCALAPPDATA", r"AppData\Local");
         let live = desk::pos_file();
-        if !live.is_absolute() { return Err(bad()); }
+        if !local.is_absolute() || !live.is_absolute() { return Err(bad()); }
         Ok(Self { live, root: local.join(r"WinRust\IconLayouts") })
     }
 
