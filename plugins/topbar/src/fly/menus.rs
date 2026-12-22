@@ -161,26 +161,25 @@ pub fn context_menu(x: i32) {
         MItem::new(t!("Чистильщик диска", "Disk Cleaner", ja: "ディスク クリーナー", pt: "Limpador de Disco", zh: "磁盘清理", es: "Limpiador de disco", de: "Datenträgerbereinigung", fr: "Nettoyage de disque", tr: "Disk Temizleyici", tw: "磁碟清理工具", ko: "디스크 정리")),
         MItem::new(t!("Безопасное извлечение устройств", "Safely remove hardware", ja: "ハードウェアの安全な取り外し", pt: "Remover hardware com segurança", zh: "安全删除硬件", es: "Quitar hardware de forma segura", de: "Hardware sicher entfernen", fr: "Retirer le périphérique en toute sécurité", tr: "Donanımı güvenle kaldır", tw: "安全地移除硬體", ko: "하드웨어 안전하게 제거")),
         MItem::new(t!("Настройки панели", "Bar settings", ja: "バーの設定", pt: "Configurações da barra", zh: "任务栏设置", es: "Configuración de la barra", de: "Leisteneinstellungen", fr: "Paramètres de la barre", tr: "Çubuk ayarları", tw: "工作列設定", ko: "작업 표시줄 설정")),
-        MItem::new(t!("Закрыть панель", "Close the bar", ja: "バーを閉じる", pt: "Fechar a barra", zh: "关闭任务栏", es: "Cerrar la barra", de: "Leiste schließen", fr: "Fermer la barre", tr: "Çubuğu kapat", tw: "關閉工作列", ko: "작업 표시줄 닫기")).danger().sep(),
     ];
-    // What each row does, by its place: the numbers the match below knows (the last row closes the bar).
+    // What each row does, by its place: the numbers the match below knows.
     let mut ids: Vec<usize> = (0..items.len()).collect();
     // Oxid's own settings (a program next to the bar), above the bar's
     let glass = if crate::mac() { std::env::current_exe().ok().map(|p| p.with_file_name("oxid-settings.exe")).filter(|p| p.exists()) } else { None };
-    const OPACITY: usize = 7; // the last fixed item (6) closes the bar
+    const OPACITY: usize = 7; // after the last fixed item (5)
     let op = i18n::style::bar_opacity();
     if !crate::mac() {
         // one click steps the bar through 100 / 85 / 70 / 55 / 40 / 0 %, no need to open the settings (the glass has its own)
-        items.insert(items.len() - 1, MItem::new(tf!("Прозрачность панели: {} % (сменить)", "Bar opacity: {} % (next)", ja: "バーの不透明度: {} % (次へ)", pt: "Opacidade da barra: {} % (próxima)", zh: "任务栏不透明度：{} %（切换）", tw: "工作列不透明度：{} %（切換）", ko: "작업 표시줄 투명도: {} % (다음)", op)));
-        ids.insert(ids.len() - 1, OPACITY);
+        items.push(MItem::new(tf!("Прозрачность панели: {} % (сменить)", "Bar opacity: {} % (next)", ja: "バーの不透明度: {} % (次へ)", pt: "Opacidade da barra: {} % (próxima)", zh: "任务栏不透明度：{} %（切换）", tw: "工作列不透明度：{} %（切換）", ko: "작업 표시줄 투명도: {} % (다음)", op)));
+        ids.push(OPACITY);
     }
     if glass.is_some() {
         items.insert(5, MItem::new(t!("Настройки Oxid", "Oxid settings", ja: "Oxid の設定", pt: "Configurações do Oxid", zh: "Oxid 设置", tw: "Oxid 設定", ko: "Oxid 설정")));
         ids.insert(5, 50);
     }
     if pu {
-        items.insert(items.len() - 1, MItem::new(t!("Удалить мусор Windows (необратимо)", "Remove Windows junk (irreversible)", ja: "Windows の不要なものを削除 (元に戻せません)", pt: "Remover lixo do Windows (irreversível)", zh: "删除 Windows 垃圾文件（不可恢复）", es: "Quitar la basura de Windows (irreversible)", de: "Windows-Ballast entfernen (nicht umkehrbar)", fr: "Supprimer les éléments superflus de Windows (irréversible)", tr: "Windows kalıntılarını sil (geri alınamaz)", tw: "清除 Windows 垃圾檔案（無法復原）", ko: "Windows 불필요한 항목 삭제 (되돌릴 수 없음)")).danger());
-        ids.insert(ids.len() - 1, 99);
+        items.push(MItem::new(t!("Удалить мусор Windows (необратимо)", "Remove Windows junk (irreversible)", ja: "Windows の不要なものを削除 (元に戻せません)", pt: "Remover lixo do Windows (irreversível)", zh: "删除 Windows 垃圾文件（不可恢复）", es: "Quitar la basura de Windows (irreversible)", de: "Windows-Ballast entfernen (nicht umkehrbar)", fr: "Supprimer les éléments superflus de Windows (irréversible)", tr: "Windows kalıntılarını sil (geri alınamaz)", tw: "清除 Windows 垃圾檔案（無法復原）", ko: "Windows 불필요한 항목 삭제 (되돌릴 수 없음)")).danger());
+        ids.push(99);
     }
     menu(x, None, items, move |i| unsafe {
         let i = ids.get(i).copied().unwrap_or(usize::MAX);
@@ -205,7 +204,6 @@ pub fn context_menu(x: i32) {
             // Explorer's tray icon is gone with its taskbar; this is the dialog behind it (#303)
             4 => _ = Command::new("rundll32.exe").args(["shell32.dll,Control_RunDLL", "hotplug.dll"]).spawn(),
             5 => crate::bar_settings(),
-            6 => crate::close_bar(), // quits the bar, brings the Windows taskbar back
             _ => {}
         }
     });
