@@ -509,11 +509,6 @@ impl Glass {
                             cfg.recent = [0, 4, 6, 8][pick];
                         });
                         ui.caption(if cfg.recent == 0 { t!("Список идёт по алфавиту.", "The list runs from A to Z.", ja: "リストは名前順に並びます。", zh: "列表按字母顺序排列。", tw: "清單依字母順序排列。", ko: "목록이 가나다순으로 정렬됩니다.") } else { t!("Сначала идут недавно установленные приложения (пока вы их не откроете), затем последние открытые. Остальные по алфавиту.", "Apps you just installed lead the list until you open them, then the ones you used last. The rest follows from A to Z.", ja: "インストールしたばかりのアプリが開くまで先頭に表示され、その後に最後に使ったアプリが続きます。残りは名前順です。", zh: "刚安装的应用在打开之前排在最前，其后是最近使用的应用。其余按字母顺序排列。", tw: "剛安裝的應用程式在開啟之前會排在最前面，接著是最近使用的應用程式。其餘依字母順序排列。", ko: "방금 설치한 앱은 열기 전까지 맨 위에 표시되고, 그다음 최근에 사용한 앱이 표시됩니다. 나머지는 가나다순입니다.") });
-                        ui.separator();
-                        SettingsRow::new(t!("Магазин модов", "Mod store", ja: "MOD ストア", zh: "模组商店", tw: "模組商店", ko: "모드 스토어")).icon(Icon::Download, Color::PURPLE).show(ui, |ui| {
-                            ui.add(Toggle::new(&mut cfg.store));
-                        });
-                        ui.caption(t!("Строка магазина модов WinRust вверху меню Пуск. Требует поиск WinRust.", "A row for WinRust's mod store at the top of Start. It needs WinRust's search.", ja: "スタートの上部に WinRust の MOD ストアの行を表示します。WinRust の検索が必要です。", zh: "在开始菜单顶部显示 WinRust 模组商店一行。需要 WinRust 搜索。", tw: "在開始功能表頂端顯示 WinRust 模組商店一列。需要 WinRust 搜尋。", ko: "시작 맨 위에 WinRust 모드 스토어 줄을 표시합니다. WinRust 검색이 필요합니다."));
                     });
                     section(ui, t!("Боковой список", "Side list", ja: "サイド リスト", zh: "侧边列表", tw: "側邊清單", ko: "사이드 목록"), |ui| {
                         ui.spacing = 4.0;

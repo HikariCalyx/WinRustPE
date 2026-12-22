@@ -3,19 +3,6 @@
 
 use super::*;
 
-/// Start's banner: the mod store lives in the search card (rs-launcher), opened on its "mods" page (hotkey id 3).
-pub(super) unsafe fn open_store() -> bool {
-    let h = FindWindowW(wide("rs_launcher").as_ptr(), null());
-    if h.is_null() {
-        return false;
-    }
-    let mut pid = 0;
-    GetWindowThreadProcessId(h, &mut pid);
-    AllowSetForegroundWindow(pid); // the card must take the keyboard
-    PostMessageW(h, WM_HOTKEY, 3, 0);
-    true
-}
-
 // The touch keyboard's own switch: the COM object Windows' tray button uses (an undocumented but long-stable class). Starting
 // TabTip.exe again does nothing while it already runs, which is how it sits from boot on (#807).
 #[windows::core::interface("37c994e7-432b-4834-a2f7-dce1f13b834b")]
@@ -40,15 +27,10 @@ pub fn touch_keyboard() {
     let _ = std::process::Command::new(exe).spawn();
 }
 
-/// The app list starts under the store banner, or in its place (#352); in the macOS style under the favourites and
-/// the list's caption.
+/// The app list starts under the search field; in the macOS style under the favourites and the list's caption.
 pub(super) fn list_y() -> i32 { fav_y() + fav_h() + cap_h() }
-/// Where the favourites row would start: under the store banner, or in its place.
-pub(super) fn fav_y() -> i32 { if store_on() { 128 } else { 66 } }
-/// The mod store's row: WinRust's styles show it unless it is switched off, the macOS style only when asked to.
-pub(super) fn store_on() -> bool {
-    if crate::mac() { i18n::style::glass_cfg().store } else { crate::opt(crate::Opt::NoStore) == 0 }
-}
+/// Where the favourites row would start: under the search field.
+pub(super) fn fav_y() -> i32 { 66 }
 /// Height of Start's favourites row in the macOS style (0 when it is off, a search is typed, or nothing qualifies).
 pub(super) fn fav_h() -> i32 { if fav_on() { fav_full() } else { 0 } }
 /// That height with nothing typed, whatever is typed now: Start keeps its size while a search is typed.

@@ -939,7 +939,6 @@ unsafe fn rows(s: usize) -> Vec<Row> {
                     crate::set_opt(Opt::PowerOrder, v);
                     relook(true);
                 }),
-                toggle(t!("Баннер магазина модов в Пуске", "Mod store banner in Start", ja: "スタートの MOD ストア バナー", pt: "Faixa da loja de mods no Iniciar", zh: "开始菜单里的模组商店横幅", es: "Banner de la tienda de mods en Inicio", de: "Mod-Store-Banner im Start", fr: "Bannière de la boutique de mods dans Démarrer", tr: "Başlat'ta mod mağazası afişi", tw: "「開始」功能表中的模組商店橫幅", ko: "시작 메뉴의 모드 스토어 배너"), crate::opt(Opt::NoStore) == 0, tb(|| flip(Opt::NoStore))),
                 toggle(t!("Пуск плиткой, как в Windows 11", "Start as a grid, like Windows 11", ja: "スタートをグリッド表示 (Windows 11 風)", pt: "Iniciar em grade, como no Windows 11", zh: "开始菜单网格布局，如同 Windows 11", tw: "開始功能表格狀排列，如同 Windows 11", ko: "Windows 11처럼 시작 메뉴를 격자로 표시"), crate::opt(Opt::StartGrid) != 0, tb(|| flip(Opt::StartGrid))),
                 toggle(t!("Недавние приложения в Пуске", "Recent apps in Start", ja: "スタートに最近使ったアプリを表示", zh: "在开始菜单显示最近应用", tw: "在開始功能表顯示最近應用程式", ko: "시작 메뉴에 최근 앱 표시"), crate::opt(Opt::StartRecent) != 0, tb(|| {
                     flip(Opt::StartRecent);
