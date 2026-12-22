@@ -28,6 +28,7 @@ Use it with `#[macro_use] extern crate winrust_common;` at the crate root.
 | `window_list.rs`, `bar_displays.rs` | which windows and displays the bar and Alt+Tab use (pure rules) |
 | `files.rs`, `wallpaper.rs` | file-manager commands subset, the desktop wallpaper bitmap |
 | `mods.rs` | `.txt` mods (see `mods/README.md`) |
+| `components.rs` | which parts of Windows this system still has (sound, network): a trimmed image such as WinPE lacks their services |
 | `mem.rs`, `eco.rs`, `audio.rs`, `utf16.rs` | memory lists, efficiency mode, Core Audio (feature `audio`), UTF-16 rules |
 | `dwrite.rs` | shared DirectWrite + Direct2D text rendering and measurement onto GDI DCs (feature `dwrite`), with GDI fallback |
 

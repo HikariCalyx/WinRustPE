@@ -198,7 +198,10 @@ pub(super) unsafe fn release_tile(hwnd: HWND, lp: LPARAM) {
 }
 
 pub(super) fn tile_under(cw: i32, x: i32, y: i32) -> Option<usize> {
-    APP.with_borrow(|a| if a.home { home::tile_at(a.pages.len(), cw, a.dpi, a.scroll, x, y) } else { None })
+    APP.with_borrow(|a| {
+        let vis = visible_pages(a.pages.len());
+        if a.home { home::tile_at(vis.len(), cw, a.dpi, a.scroll, x, y).and_then(|pos| vis.get(pos).copied()) } else { None }
+    })
 }
 
 /// The page shrinks back into its tile.
@@ -336,7 +339,7 @@ pub(super) unsafe fn clamp_scroll(hwnd: HWND, by: i32) {
         GetClientRect(hwnd, &mut rc);
         APP.with_borrow_mut(|a| {
             let max = if a.home {
-                home::home_max_scroll(a.pages.len(), rc.right, rc.bottom, a.dpi.max(1))
+                home::home_max_scroll(visible_pages(a.pages.len()).len(), rc.right, rc.bottom, a.dpi.max(1))
             } else {
                 max_scroll(a.pages.get(a.page).map_or(0, |p| p.rows.len()), rc.bottom * 96 / a.dpi.max(1))
             };

@@ -218,10 +218,23 @@ thread_local! { static APP: RefCell<App> = RefCell::new(App::default()) }
 /// Words that select each page, in the order of `pages()`.
 const PAGE_KEYS: [&[&str]; 9] = [&["display"], &["sound"], &["power", "battery", "storage"], &["network", "wifi", "ethernet"], &["bluetooth", "airplane"], &["personal", "color", "theme"], &["contextmenu", "rightclick"], &["shortcut", "hotkey", "keyboard"], &["about"]];
 
+const SOUND_PAGE: usize = 1;
 const NET_PAGE: usize = 3;
 const BT_PAGE: usize = 4;
 const MENU_PAGE: usize = 6;
 const SHORTCUTS_PAGE: usize = 7;
+
+/// A page with nothing to show on this system: Sound without an audio service, Network without a network one, Bluetooth without its
+/// service (a trimmed WinPE).
+fn page_hidden(i: usize) -> bool {
+    use winrust_common::components as c;
+    !cfg!(test) && ((i == SOUND_PAGE && !c::sound_present()) || (i == NET_PAGE && !c::network_present()) || (i == BT_PAGE && !c::bluetooth_present()))
+}
+
+/// The pages the home grid shows, as indexes into `pages()`.
+fn visible_pages(n: usize) -> Vec<usize> {
+    (0..n).filter(|&i| !page_hidden(i)).collect()
+}
 
 thread_local! { static EXPANDED: RefCell<Option<String>> = const { RefCell::new(None) } } // the adapter whose details show
 thread_local! { static RADIO: std::cell::Cell<Option<(bool, bool)>> = const { std::cell::Cell::new(None) } }
@@ -511,7 +524,7 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
 /// The page index a CLI argument selects, or None for the home grid (no arg, blank, or bare `ms-settings:` in any case).
 fn start_page(arg: Option<&str>) -> Option<usize> {
     let a = arg?.trim();
-    (!a.is_empty() && !a.eq_ignore_ascii_case("ms-settings:")).then(|| page_for(a))
+    (!a.is_empty() && !a.eq_ignore_ascii_case("ms-settings:")).then(|| page_for(a)).filter(|&p| !page_hidden(p))
 }
 
 fn main() {

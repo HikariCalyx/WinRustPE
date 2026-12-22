@@ -582,7 +582,7 @@ pub(super) unsafe fn paint(hwnd: HWND) {
             }
             // the cube of the tile breaks apart over its page, or flies back together on the grid
             if let Some((i, k, opening)) = home::FX.with_borrow_mut(|f| f.morph())
-                && let Some(&from) = home::tiles(a.pages.len(), cw, a.dpi).get(i)
+                && let Some(from) = visible_pages(a.pages.len()).iter().position(|&v| v == i).and_then(|pos| home::tiles(visible_pages(a.pages.len()).len(), cw, a.dpi).get(pos).copied())
             {
                 let (cx, cy) = ((from.left + from.right) as f32 / 2.0, (from.top + p(48)) as f32);
                 let apart = home::burst(if opening { k } else { 1.0 - k });
@@ -629,7 +629,9 @@ unsafe fn paint_home(mem: HDC, a: &App, t: &Theme, cw: i32) {
         let name = t!("Параметры", "Settings", ja: "設定", pt: "Configurações", zh: "设置", es: "Configuración", de: "Einstellungen", fr: "Paramètres", tr: "Ayarlar", tw: "設定", ko: "설정");
         let hr = RECT { left: 0, top, right: cw, bottom: top + p(56) };
         text(mem, title, name, hr, mix(t.bg, t.fg, head), DT_CENTER);
-        for (i, (pg, r)) in a.pages.iter().zip(home::tiles(a.pages.len(), cw, a.dpi)).enumerate() {
+        let vis = visible_pages(a.pages.len());
+        for (&i, r) in vis.iter().zip(home::tiles(vis.len(), cw, a.dpi)) {
+            let pg = &a.pages[i];
             let (ap, (lit, press)) = home::FX.with_borrow_mut(|f| (f.appear(i, 0.42), f.tile(i, a.hover == Some(i) || a.focus == Some(i))));
             let e = home::ease_out(ap);
             let dy = -scroll + ((1.0 - e) * p(40) as f32 - lit * p(6) as f32 + press * p(4) as f32) as i32;

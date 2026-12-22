@@ -189,18 +189,22 @@ pub(super) unsafe fn on_keydown(hwnd: HWND, wp: WPARAM) -> LRESULT {
                 let mut rc: RECT = std::mem::zeroed();
                 GetClientRect(hwnd, &mut rc);
                 let open = APP.with_borrow_mut(|a| {
-                    let (n, cols) = (a.pages.len(), home::columns(rc.right, a.dpi));
-                    let Some(at) = a.focus else {
-                        a.focus = Some(a.page); // the first key only shows where the focus is
-                        return matches!(k, VK_RETURN | VK_SPACE).then_some(a.page);
+                    // the keys move over the tiles that are shown: 'at' is a place in 'vis', the focus a page
+                    let vis = visible_pages(a.pages.len());
+                    let (n, cols) = (vis.len(), home::columns(rc.right, a.dpi));
+                    let place = |page: usize| vis.iter().position(|&v| v == page).unwrap_or(0);
+                    let Some(at) = a.focus.map(place) else {
+                        a.focus = Some(vis[place(a.page)]); // the first key only shows where the focus is
+                        return matches!(k, VK_RETURN | VK_SPACE).then_some(vis[place(a.page)]);
                     };
-                    match k {
-                        VK_LEFT => a.focus = Some(at.saturating_sub(1)),
-                        VK_RIGHT => a.focus = Some((at + 1).min(n - 1)),
-                        VK_UP => a.focus = Some(if at >= cols { at - cols } else { at }),
-                        VK_DOWN => a.focus = Some((at + cols).min(n - 1)),
-                        _ => return Some(at),
-                    }
+                    let to = match k {
+                        VK_LEFT => at.saturating_sub(1),
+                        VK_RIGHT => (at + 1).min(n - 1),
+                        VK_UP => if at >= cols { at - cols } else { at },
+                        VK_DOWN => (at + cols).min(n - 1),
+                        _ => return Some(vis[at]),
+                    };
+                    a.focus = Some(vis[to]);
                     None
                 });
                 if let Some(i) = open {
@@ -225,7 +229,11 @@ pub(super) unsafe fn on_keydown(hwnd: HWND, wp: WPARAM) -> LRESULT {
             }
             VK_RETURN if APP.with_borrow(|a| a.pending > 0) => finish_confirm(hwnd, true),
             k @ (VK_UP | VK_DOWN) => {
-                let to = APP.with_borrow(|a| if k == VK_UP { a.page.saturating_sub(1) } else { (a.page + 1).min(a.pages.len() - 1) });
+                let to = APP.with_borrow(|a| {
+                    let vis = visible_pages(a.pages.len());
+                    let at = vis.iter().position(|&v| v == a.page).unwrap_or(0);
+                    vis[if k == VK_UP { at.saturating_sub(1) } else { (at + 1).min(vis.len() - 1) }]
+                });
                 goto(hwnd, to);
                 InvalidateRect(hwnd, null(), 0);
             }
