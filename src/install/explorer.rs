@@ -456,6 +456,16 @@ pub(crate) fn rx_install() -> Result<(), String> {
     r
 }
 
+/// WinPE "Recommended": starts rs-shell when the install is over. rx_install starts it too, but through the logon task, which
+/// WinPE may not have, so check whether it is running first. WinPE has no UAC and runs as SYSTEM: nothing to drop here.
+pub(crate) fn launch_shell() -> Result<(), String> {
+    let exe = rx_dir().join("rs-shell.exe");
+    if !exe.is_file() || winrust_common::proc::list().iter().any(|(_, n)| n.eq_ignore_ascii_case("rs-shell.exe")) {
+        return Ok(());
+    }
+    Command::new(&exe).arg("--overlay").creation_flags(0x0800_0000).spawn().map(|_| ()).map_err(|e| format!("{}: {e}", exe.display()))
+}
+
 pub(crate) fn rx_uninstall() -> Result<(), String> {
     let has_snapshot = AUTO_RESTART_SHELL.load(trim_read)?.is_some();
     if !has_snapshot && trim_read(RX_SETUP_PENDING)? == Some(1) {

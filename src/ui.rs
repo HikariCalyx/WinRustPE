@@ -199,7 +199,7 @@ pub(crate) fn reset_selection() {
 
 /// "Recommended": (the tools that replace nothing still to add, or the installed ones and true when none is missing).
 fn safe_steps() -> (Vec<usize>, bool) {
-    safe_plan(ready().map(|i| (i, PLUGINS[i].name, INSTALLED[i].load(Relaxed))))
+    safe_plan(rows().map(|i| (i, PLUGINS[i].name, INSTALLED[i].load(Relaxed))), winrust_common::is_winpe())
 }
 
 /// The running job's steps, (plugin, install?) in order: the progress page reads it.
@@ -498,7 +498,13 @@ pub(crate) unsafe fn paint(hwnd: HWND) {
             let cards = [
                 (
                     t!("Рекомендуемая", "Recommended", ja: "推奨", pt: "Recomendada", zh: "推荐", tw: "建議", ko: "권장"),
-                    if all_there {
+                    if winrust_common::is_winpe() {
+                        if all_there {
+                            t!("Рабочий стол WinPE уже установлен. Остальное выбирается ниже.", "The WinPE desktop is already installed. Pick anything else below.", ja: "WinPE のデスクトップはインストール済みです。ほかのものは下で選べます。", pt: "A área de trabalho do WinPE já está instalada. Escolha o resto abaixo.", zh: "WinPE 桌面已安装。其他组件请在下方选择。", tw: "WinPE 桌面已安裝。其他元件請在下方選擇。", ko: "WinPE 데스크톱이 이미 설치되어 있습니다. 나머지는 아래에서 선택하세요.").to_string()
+                        } else {
+                            tf!("Установит: {}. Проводник заменяется, rs-shell запускается сразу после установки.", "Installs {}. Explorer is replaced, and rs-shell starts as soon as the install is done.", ja: "インストールするもの: {}。エクスプローラーは置き換えられ、インストール完了後すぐに rs-shell が起動します。", pt: "Instala: {}. O Explorer é substituído e o rs-shell inicia logo após a instalação.", zh: "将安装：{}。资源管理器会被替换，安装完成后立即启动 rs-shell。", tw: "將安裝：{}。檔案總管會被取代，安裝完成後隨即啟動 rs-shell。", ko: "설치할 항목: {}. 탐색기가 대체되고 설치가 끝나면 바로 rs-shell이 시작됩니다.", names(&adds))
+                        }
+                    } else if all_there {
                         t!("Анализ диска, просмотр фото и параметры уже стоят. Остальное выбирается ниже.", "Disk analysis, the photo viewer and Settings are already installed. Pick anything else below.", ja: "ディスク分析、フォト ビューアー、設定はインストール済みです。ほかのものは下で選べます。", pt: "Análise de disco, visualizador de fotos e Configurações já estão instalados. Escolha o resto abaixo.", zh: "磁盘分析、图片查看器和设置都已安装。其他组件请在下方选择。", tw: "磁碟分析、圖片檢視器和設定都已安裝。其他元件請在下方選擇。", ko: "디스크 분석, 사진 뷰어, 설정이 이미 설치되어 있습니다. 나머지는 아래에서 선택하세요.").to_string()
                     } else {
                         tf!("Установит: {}. Ничего в Windows не заменяется и не удаляется.", "Installs {}. Nothing in Windows is replaced or removed.", ja: "インストールするもの: {}。Windows のものは何も置き換えず、削除もしません。", pt: "Instala: {}. Nada no Windows é substituído ou removido.", zh: "将安装：{}。不替换也不删除 Windows 的任何东西。", tw: "將安裝：{}。不會取代或刪除 Windows 的任何內容。", ko: "설치할 항목: {}. Windows의 어떤 것도 대체하거나 삭제하지 않습니다.", names(&adds))
@@ -978,10 +984,22 @@ pub(crate) unsafe fn click(hwnd: HWND, id: usize) {
             repaint();
         }
         (0, ID_MAIN) => {
-            // Recommended: only the tools that replace nothing, no questions
+            // Recommended: no questions. Normally only the tools that replace nothing; in WinPE the whole desktop, and rs-shell
+            // starts when it is done.
             let steps = safe_steps().0.into_iter().map(|i| (i, true)).collect();
             let h = hwnd as isize;
-            start(hwnd, STARTING, move || apply_steps(h, steps, false));
+            start(hwnd, STARTING, move || {
+                let done = apply_steps(h, steps, false);
+                if winrust_common::is_winpe() {
+                    if let Err(e) = launch_shell() {
+                        return Err(match done {
+                            Ok(m) => format!("{m} rs-shell: {e}"),
+                            Err(d) => format!("{d} rs-shell: {e}"),
+                        });
+                    }
+                }
+                done
+            });
         }
         (0, ID_UPD_PAGE) => {
             open_update_page();

@@ -10,7 +10,8 @@ fn plugin_index(name: &str) -> Option<usize> {
 }
 
 fn install_indices<'a>(names: &[&'a str]) -> Result<Vec<usize>, &'a str> {
-    install_order(names, || ready().filter(|&i| selected_by_default(PLUGINS[i].name, false)), plugin_index)
+    install_order(names, || ready().filter(|&i| selected_by_default(PLUGINS[i].name, false)),
+        || rows().filter(|&i| is_recommended(PLUGINS[i].name, winrust_common::is_winpe())), plugin_index)
 }
 
 fn unknown_plugin(n: &str) -> String {
@@ -48,7 +49,7 @@ fn install_preview(args: Result<Vec<&str>, ()>) -> i32 {
 // ---------- command line ----------
 //
 //   plugin-launcher list
-//   plugin-launcher install <plugin>... --yes   (several names, or `all` for the defaults; without --yes it only prints warnings)
+//   plugin-launcher install <plugin>... --yes   (several names, or `all` for the defaults, `recommended` for the window's Recommended set (in WinPE it also starts rs-shell, unless --no-launch); without --yes it only prints warnings)
 //   plugin-launcher uninstall <plugin>
 //   plugin-launcher rollback --yes
 //   plugin-launcher try [minutes]           (the bar for a while from a temporary folder, then everything as it was)
@@ -95,7 +96,7 @@ pub(crate) fn cli(args: &[String]) -> i32 {
     for a in args {
         if skip {
             skip = false;
-        } else if a == "--yes" || a.starts_with("--lang=") {
+        } else if a == "--yes" || a == "--no-launch" || a.starts_with("--lang=") {
             continue;
         } else if a == "--lang" {
             skip = true;
@@ -108,7 +109,7 @@ pub(crate) fn cli(args: &[String]) -> i32 {
         i18n::set_lang(l);
         say(&tf!("Язык: {}", "Language: {}", ja: "言語: {}", pt: "Idioma: {}", zh: "语言：{}", es: "Idioma: {}", de: "Sprache: {}", fr: "Langue : {}", tr: "Dil: {}", tw: "語言：{}", ko: "언어: {}", l.name()));
     }
-    let usage = t!("использование: plugin-launcher list | install <плагин>...|all --yes | update <плагин>|all | uninstall <плагин> | rollback --yes | try [минут] [--lang en|ru|ja|pt|zh|cs|es|de|fr|tr|zh-TW|ko]", "usage: plugin-launcher list | install <plugin>...|all --yes | update <plugin>|all | uninstall <plugin> | rollback --yes | try [minutes] [--lang en|ru|ja|pt|zh|cs|es|de|fr|tr|zh-TW|ko]", ja: "使い方: plugin-launcher list | install <プラグイン>...|all --yes | update <プラグイン>|all | uninstall <プラグイン> | rollback --yes [--lang en|ru|ja|pt|zh|cs|es|de|fr|tr|zh-TW|ko]", pt: "uso: plugin-launcher list | install <plugin>...|all --yes | update <plugin>|all | uninstall <plugin> | rollback --yes [--lang en|ru|ja|pt|zh|cs|es|de|fr|tr|zh-TW|ko]", zh: "用法：plugin-launcher list | install <插件>...|all --yes | update <插件>|all | uninstall <插件> | rollback --yes [--lang en|ru|ja|pt|zh|cs|es|de|fr|tr|zh-TW|ko]", es: "uso: plugin-launcher list | install <plugin>...|all --yes | update <plugin>|all | uninstall <plugin> | rollback --yes | try [minutos] [--lang en|ru|ja|pt|zh|cs|es]", de: "Verwendung: plugin-launcher list | install <Plugin>...|all --yes | update <Plugin>|all | uninstall <Plugin> | rollback --yes | try [Minuten] [--lang en|ru|ja|pt|zh|de]", tw: "用法：plugin-launcher list | install <外掛程式>...|all --yes | update <外掛程式>|all | uninstall <外掛程式> | rollback --yes | try [分鐘] [--lang en|ru|ja|pt|zh|cs|es|de|fr|tr|zh-TW|ko]", ko: "사용법: plugin-launcher list | install <플러그인>...|all --yes | update <플러그인>|all | uninstall <플러그인> | rollback --yes | try [분] [--lang en|ru|ja|pt|zh|cs|es|de|fr|tr|zh-TW|ko]");
+    let usage = t!("использование: plugin-launcher list | install <плагин>...|all|recommended --yes | update <плагин>|all | uninstall <плагин> | rollback --yes | try [минут] [--lang en|ru|ja|pt|zh|cs|es|de|fr|tr|zh-TW|ko]", "usage: plugin-launcher list | install <plugin>...|all|recommended --yes | update <plugin>|all | uninstall <plugin> | rollback --yes | try [minutes] [--lang en|ru|ja|pt|zh|cs|es|de|fr|tr|zh-TW|ko]", ja: "使い方: plugin-launcher list | install <プラグイン>...|all|recommended --yes | update <プラグイン>|all | uninstall <プラグイン> | rollback --yes [--lang en|ru|ja|pt|zh|cs|es|de|fr|tr|zh-TW|ko]", pt: "uso: plugin-launcher list | install <plugin>...|all|recommended --yes | update <plugin>|all | uninstall <plugin> | rollback --yes [--lang en|ru|ja|pt|zh|cs|es|de|fr|tr|zh-TW|ko]", zh: "用法：plugin-launcher list | install <插件>...|all|recommended --yes | update <插件>|all | uninstall <插件> | rollback --yes [--lang en|ru|ja|pt|zh|cs|es|de|fr|tr|zh-TW|ko]", es: "uso: plugin-launcher list | install <plugin>...|all|recommended --yes | update <plugin>|all | uninstall <plugin> | rollback --yes | try [minutos] [--lang en|ru|ja|pt|zh|cs|es]", de: "Verwendung: plugin-launcher list | install <Plugin>...|all|recommended --yes | update <Plugin>|all | uninstall <Plugin> | rollback --yes | try [Minuten] [--lang en|ru|ja|pt|zh|de]", tw: "用法：plugin-launcher list | install <外掛程式>...|all|recommended --yes | update <外掛程式>|all | uninstall <外掛程式> | rollback --yes | try [分鐘] [--lang en|ru|ja|pt|zh|cs|es|de|fr|tr|zh-TW|ko]", ko: "사용법: plugin-launcher list | install <플러그인>...|all|recommended --yes | update <플러그인>|all | uninstall <플러그인> | rollback --yes | try [분] [--lang en|ru|ja|pt|zh|cs|es|de|fr|tr|zh-TW|ko]");
     let result = match words.as_slice() {
         ["list"] => {
             for p in PLUGINS {
@@ -140,6 +141,12 @@ pub(crate) fn cli(args: &[String]) -> i32 {
                         failed = true;
                         say(&tf!("ошибка: {0}: {1}", "error: {0}: {1}", ja: "エラー: {0}: {1}", pt: "erro: {0}: {1}", zh: "错误：{0}：{1}", de: "Fehler: {0}: {1}", fr: "erreur : {0} : {1}", tr: "hata: {0}: {1}", tw: "錯誤：{0}：{1}", ko: "오류: {0}: {1}", PLUGINS[i].name, e));
                     }
+                }
+            }
+            if names.contains(&RECOMMENDED) && !args.iter().any(|a| a == "--no-launch") && winrust_common::is_winpe() {
+                if let Err(e) = launch_shell() {
+                    failed = true;
+                    say(&tf!("ошибка: rs-shell не запустился: {e}", "error: rs-shell did not start: {e}", ja: "エラー: rs-shell を起動できませんでした: {e}", pt: "erro: o rs-shell não iniciou: {e}", zh: "错误：rs-shell 未能启动：{e}", tw: "錯誤：rs-shell 無法啟動：{e}", ko: "오류: rs-shell을 시작하지 못했습니다: {e}"));
                 }
             }
             return if failed { 1 } else { 0 };
