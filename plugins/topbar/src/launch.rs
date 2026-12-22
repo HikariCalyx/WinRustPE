@@ -51,7 +51,7 @@ pub(super) unsafe fn open_launcher() -> bool {
 pub(crate) unsafe fn open_terminal() {
     if winrust_common::is_winpe() {
         let cmd = std::env::var_os("SystemRoot").map_or_else(|| PathBuf::from("cmd.exe"), |r| PathBuf::from(r).join(r"System32\cmd.exe"));
-        let _ = Command::new(cmd).spawn();
+        ShellExecuteW(null_mut(), wide("open").as_ptr(), wide(&cmd.to_string_lossy()).as_ptr(), null(), null(), SW_SHOWNORMAL);
         return;
     }
     let wt = std::env::var_os("LOCALAPPDATA")

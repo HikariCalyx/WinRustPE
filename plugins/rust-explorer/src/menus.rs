@@ -82,14 +82,11 @@ pub(super) fn open_admin(h: HWND, dir: &Path, ps: bool) {
     if n == 0 || n >= sys.len() { return; }
     let sys = PathBuf::from(String::from_utf16_lossy(&sys[..n]));
     let d = dir.to_string_lossy();
-    if !ps && winrust_common::is_winpe() {
-        // WinPE has no UAC and everything runs as SYSTEM: cmd is already "as administrator", and runas has nobody to ask
-        use std::os::windows::process::CommandExt;
-        let _ = std::process::Command::new(sys.join("cmd.exe")).raw_arg(cmd_args(&d)).current_dir(dir).spawn();
-        return;
-    }
+    // WinPE has no UAC and everything runs as SYSTEM: cmd is already "as administrator", and runas has nobody to ask. The same
+    // ShellExecute call with the plain verb starts it with a console of its own (a Command spawned from here got none).
+    let verb = if !ps && winrust_common::is_winpe() { "open" } else { "runas" };
     let (exe, args) = if ps { (sys.join(r"WindowsPowerShell\v1.0\powershell.exe"), format!("-NoExit -Command \"{}\"", ps_cd(&d))) } else { (sys.join("cmd.exe"), cmd_args(&d)) };
-    let (f, a, v, cwd) = (w(&exe.to_string_lossy()), w(&args), w("runas"), w(&d));
+    let (f, a, v, cwd) = (w(&exe.to_string_lossy()), w(&args), w(verb), w(&d));
     let mut sei: SHELLEXECUTEINFOW = unsafe { std::mem::zeroed() };
     sei.cbSize = size_of::<SHELLEXECUTEINFOW>() as u32;
     sei.hwnd = h;

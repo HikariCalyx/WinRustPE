@@ -3,8 +3,9 @@
 
 use super::*;
 
-pub(super) fn power_off_marker() -> PathBuf {
-    appdata_file("topbar-no-power.txt")
+/// This fork starts with the power buttons off: the file exists only when they were switched on in the bar's settings.
+pub(super) fn power_on_marker() -> PathBuf {
+    appdata_file("topbar-power.txt")
 }
 
 /// The buttons of the pill; none when switched off in the bar's settings (#208), and the pill takes no room then.
@@ -52,11 +53,11 @@ pub(crate) fn hibernate_glyph() -> &'static str {
 }
 
 pub(crate) fn power_shown() -> bool {
-    !power_off_marker().exists()
+    power_on_marker().exists()
 }
 
 pub(crate) fn set_power_shown(on: bool) {
-    let _ = if on { std::fs::remove_file(power_off_marker()) } else { std::fs::write(power_off_marker(), "1") };
+    let _ = if on { std::fs::write(power_on_marker(), "1") } else { std::fs::remove_file(power_on_marker()) };
 }
 
 /// The question that comes before a power action; `p` is the Start flyout's power index: 0 lock, 1 sleep, 2 restart,

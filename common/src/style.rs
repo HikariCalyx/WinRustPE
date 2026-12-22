@@ -1399,19 +1399,19 @@ pub fn set_bar_size(v: u8) {
     let _ = try_set_bar_size(v);
 }
 
-static ICON_SIZE: CachedU8 = CachedU8::new("icon-size.txt", 60);
+static ICON_SIZE: CachedU8 = CachedU8::new("icon-size.txt", 100);
 
 fn valid_icon_size(v: u8) -> Option<u8> {
     (50..=100).contains(&v).then_some(v).filter(|v| v % 10 == 0)
 }
 
-/// Icon size as a percentage of the original, 60 by default. Re-read once a second.
+/// Icon size as a percentage of the original, 100 by default in this fork. Re-read once a second.
 pub fn icon_size() -> u8 {
-    ICON_SIZE.get(|s| s.and_then(|s| s.trim().parse::<u8>().ok()).and_then(valid_icon_size).unwrap_or(60))
+    ICON_SIZE.get(|s| s.and_then(|s| s.trim().parse::<u8>().ok()).and_then(valid_icon_size).unwrap_or(100))
 }
 
 pub fn try_set_icon_size(v: u8) -> io::Result<()> {
-    let v = valid_icon_size(v).unwrap_or(60);
+    let v = valid_icon_size(v).unwrap_or(100);
     ICON_SIZE.set(v, &v.to_string())
 }
 
