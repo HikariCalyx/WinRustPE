@@ -25,9 +25,18 @@ fn busy(was: (u64, u64), now: (u64, u64)) -> u64 {
     if total == 0 { 0 } else { (total.saturating_sub(idle) * 100 + total / 2) / total }
 }
 
+/// pdh.dll (performance counters) is missing on WinPE. It is delay-loaded (build.rs): calling into a missing delay-loaded DLL
+/// raises an exception instead of returning an error, so every Pdh* call waits for this answer.
+pub(crate) fn gpu_available() -> bool {
+    static OK: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *OK.get_or_init(|| unsafe { !windows_sys::Win32::System::LibraryLoader::LoadLibraryW(wide("pdh.dll").as_ptr()).is_null() })
+}
 /// Busy percent of the graphics card as Task Manager counts it: the processes of one engine add up, the busiest engine wins.
 fn gpu_load() -> u32 {
     use windows_sys::Win32::System::Performance::*;
+    if !gpu_available() {
+        return 0;
+    }
     static QUERY: std::sync::OnceLock<Option<(usize, usize)>> = std::sync::OnceLock::new();
     let &Some((query, counter)) = QUERY.get_or_init(|| unsafe {
         let (mut q, mut c) = (std::ptr::null_mut(), std::ptr::null_mut());
@@ -223,7 +232,7 @@ fn own() -> (Vec<String>, bool) {
             v.extend(r);
         }
     }
-    if crate::opt(Opt::GpuWidget) != 0 {
+    if crate::opt(Opt::GpuWidget) != 0 && gpu_available() {
         v.push(format!("GPU {}%", gpu_load()));
     }
     if crate::opt(Opt::NetWidget) != 0 {
