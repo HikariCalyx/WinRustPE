@@ -54,6 +54,8 @@ mod openwith; // "Open with…": Windows' picker, else our own list of the file 
 mod appchooser; // the "Choose an app" window of "Open with…": every app that can open the file, a search field, "Browse…" last
 mod hashes; // the checksum algorithms behind one streaming interface (pure, tested without Windows)
 mod checksum; // the Checksum window of a file's menu
+mod qr; // QR codes for short texts (the recovery key address in the BitLocker box)
+mod bitlocker; // locked BitLocker volumes: asks for the password or recovery key, unlocks, opens
 mod sumfiles; // the checksums a file's neighbours (name.sha256, CHECKSUM, SHA256SUMS ...) promise for it
 mod drop_effect;
 mod startup;
@@ -2637,6 +2639,7 @@ unsafe extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> LRESU
             WM_RETRY => { retry_rename(h); 0 }
             WM_RENAMED => { show_renamed(*Box::from_raw(wp as *mut (usize, String))); 0 }
             WM_SELECT => { select_row(&Box::from_raw(wp as *mut String)); 0 }
+            bitlocker::WM_BITLOCKER => { bitlocker::done(h, *Box::from_raw(wp as *mut (PathBuf, Result<(), String>))); 0 }
             WM_NET => {
                 let (p, ok) = *Box::from_raw(wp as *mut (PathBuf, bool));
                 if ok { load(h, p); } else {

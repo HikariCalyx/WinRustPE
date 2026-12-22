@@ -567,7 +567,10 @@ pub(super) fn load(h: HWND, dir: PathBuf) {
         ui::set_search(None); // a folder again: the pill shows its path, and rows group again
         ui::place_edit(ST.with_borrow(|st| st.tab));
     }
-    let Some(rows) = rows_of(&dir) else { return };
+    let Some(rows) = rows_of(&dir) else {
+        bitlocker::offer(h, &dir); // a locked BitLocker volume: ask for its key instead of failing silently
+        return;
+    };
     load_rows(h, dir, seen, rows);
 }
 
