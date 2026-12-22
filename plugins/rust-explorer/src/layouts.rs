@@ -42,8 +42,10 @@ fn validate(text: &str) -> io::Result<((i32, i32), Points)> {
         let p = (number(fields.next().ok_or_else(bad)?)?, number(fields.next().ok_or_else(bad)?)?);
         let name = fields.next().ok_or_else(bad)?;
         if name.is_empty() || name.contains('\r') ||
-            p.0.unsigned_abs() > 1_000_000 || p.1.unsigned_abs() > 1_000_000 ||
-            !taken.insert(p) || points.insert(name.to_owned(), p).is_some() { return Err(bad()); }
+            p.0.unsigned_abs() > 1_000_000 || p.1.unsigned_abs() > 1_000_000 { return Err(bad()); }
+        // the two a live desktop can produce get their own words, so the box says what is wrong
+        if !taken.insert(p) { return Err(io::Error::new(io::ErrorKind::InvalidData, format!("Invalid icon layout: two icons on the same spot ({}, {})", p.0, p.1))); }
+        if points.insert(name.to_owned(), p).is_some() { return Err(io::Error::new(io::ErrorKind::InvalidData, format!("Invalid icon layout: two icons named {name}"))); }
     }
     if points.is_empty() { return Err(bad()); }
     Ok((grid, points))
@@ -230,8 +232,12 @@ pub fn on_first_fill(list: HWND) {
     if let Err(e) = result { report(unsafe { GetParent(list) }, e); }
 }
 
+/// An automatic save of the visible desktop. A snapshot that is not a valid layout (icons stacked on one cell while the
+/// screen is not settled yet, e.g. while the installer starts the desktop) is skipped: the last good layout stays, and only
+/// a real failure to write is reported.
 pub fn persist(list: HWND, text: &str) {
     static REPORTED: AtomicBool = AtomicBool::new(false);
+    if validate(text).is_err() { return; }
     match Store::local().and_then(|s| s.persist(text)) {
         Ok(()) => REPORTED.store(false, Relaxed),
         Err(e) if !REPORTED.swap(true, Relaxed) => report(unsafe { GetParent(list) }, e),
@@ -336,6 +342,17 @@ mod tests {
             }
             s.arrange().unwrap();
             assert_eq!(s.history().unwrap()[0].data, rows);
+        });
+    }
+
+    #[test]
+    fn a_stacked_snapshot_is_refused_with_its_reason_and_keeps_the_saved_layout() {
+        isolated(|s| {
+            s.persist(A).unwrap();
+            let stacked = "0\t0\tB\n0\t0\t\u{3b1}\n";
+            assert!(s.persist(stacked).unwrap_err().to_string().contains("same spot (0, 0)"));
+            assert!(validate("0\t0\tB\n100\t0\tB\n").unwrap_err().to_string().contains("named B"));
+            assert_eq!(fs::read_to_string(&s.live).unwrap(), A);
         });
     }
 
