@@ -326,6 +326,28 @@ fn read_links(entries: &[&[u16]], next: &std::sync::atomic::AtomicUsize) -> Vec<
     links
 }
 
+/// The folders whose shortcuts make up the Start menu's app list: the common one, the user's, and under WinPE (where the shell runs as
+/// SYSTEM, whose APPDATA is missing or not where the shortcuts were put) the Default profile's too. A folder is listed once.
+pub(super) fn start_menu_roots(var: impl Fn(&str) -> Option<std::ffi::OsString>, winpe: bool) -> Vec<PathBuf> {
+    const SUB: &str = r"Microsoft\Windows\Start Menu\Programs";
+    let mut roots: Vec<PathBuf> = vec![];
+    let mut add = |base: Option<PathBuf>| {
+        let Some(p) = base.map(|b| b.join(SUB)) else { return };
+        if !roots.iter().any(|r| r.to_string_lossy().eq_ignore_ascii_case(&p.to_string_lossy())) {
+            roots.push(p);
+        }
+    };
+    let set = |n: &str| var(n).filter(|v| !v.is_empty()).map(PathBuf::from);
+    add(set("ProgramData"));
+    add(set("APPDATA").or_else(|| set("USERPROFILE").map(|p| p.join(r"AppData\Roaming"))));
+    if winpe {
+        // SystemDrive is "X:" without a slash: joining to it would give a path relative to the drive's current folder
+        let drive = set("SystemDrive").map_or_else(|| "X:".to_string(), |d| d.to_string_lossy().trim_end_matches('\\').to_string());
+        add(Some(PathBuf::from(format!(r"{drive}\Users\Default\AppData\Roaming"))));
+    }
+    roots
+}
+
 /// Background: collects the Start menu shortcuts and precomputes search keys.
 pub fn load_apps() {
     if APPS_LOADING.swap(true, Acquire) {
@@ -354,10 +376,8 @@ pub fn load_apps() {
     let folder_worker = std::thread::Builder::new().spawn(catalog);
     let mut born = std::collections::HashMap::new();
     let mut v = Vec::new();
-    for (var, sub) in [("ProgramData", r"Microsoft\Windows\Start Menu\Programs"), ("APPDATA", r"Microsoft\Windows\Start Menu\Programs")] {
-        if let Some(b) = std::env::var_os(var) {
-            walk(&PathBuf::from(b).join(sub), 0, &mut v, &mut born);
-        }
+    for root in start_menu_roots(|n| std::env::var_os(n), winrust_common::is_winpe()) {
+        walk(&root, 0, &mut v, &mut born);
     }
     let like = crate::opt(crate::Opt::StartAll) == 0;
     // like Windows' Start: a shortcut the Apps folder also lists (by its target) is one entry, under the Apps folder's name
@@ -1065,5 +1085,38 @@ mod navigation_tests {
         assert_eq!(enter_choice(false, None, true, 2, Some(8)), EnterTarget::Row(2));
         assert_eq!(enter_choice(false, None, false, 0, Some(8)), EnterTarget::Favorite(8));
         assert_eq!(enter_choice(false, None, false, 0, None), EnterTarget::Row(0));
+    }
+}
+
+#[cfg(test)]
+mod start_roots_tests {
+    use super::start_menu_roots;
+    use std::ffi::OsString;
+
+    fn env(pairs: &'static [(&'static str, &'static str)]) -> impl Fn(&str) -> Option<OsString> {
+        move |n| pairs.iter().find(|p| p.0 == n).map(|p| OsString::from(p.1))
+    }
+
+    fn text(v: Vec<std::path::PathBuf>) -> Vec<String> {
+        v.into_iter().map(|p| p.to_string_lossy().into_owned()).collect()
+    }
+
+    #[test]
+    fn the_common_and_the_users_folders_are_read_and_winpe_adds_the_default_profile() {
+        let sub = r"Microsoft\Windows\Start Menu\Programs";
+        let vars = &[("ProgramData", r"C:\ProgramData"), ("APPDATA", r"C:\Users\a\AppData\Roaming"), ("SystemDrive", "C:")];
+        assert_eq!(text(start_menu_roots(env(vars), false)), vec![format!(r"C:\ProgramData\{sub}"), format!(r"C:\Users\a\AppData\Roaming\{sub}")]);
+        assert_eq!(text(start_menu_roots(env(vars), true)).len(), 3);
+    }
+
+    #[test]
+    fn winpe_without_an_appdata_finds_the_default_profile_once() {
+        let sub = r"Microsoft\Windows\Start Menu\Programs";
+        let vars = &[("ProgramData", r"X:\ProgramData"), ("SystemDrive", "X:"), ("USERPROFILE", r"X:\Users\Default")];
+        let roots = text(start_menu_roots(env(vars), true));
+        assert_eq!(roots, vec![format!(r"X:\ProgramData\{sub}"), format!(r"X:\Users\Default\AppData\Roaming\{sub}")]);
+        // nothing set at all: the Default profile of drive X:
+        assert_eq!(text(start_menu_roots(env(&[]), true)), vec![format!(r"X:\Users\Default\AppData\Roaming\{sub}")]);
+        assert!(start_menu_roots(env(&[]), false).is_empty());
     }
 }

@@ -688,9 +688,9 @@ pub const START_LINKS: [(&str, &str, &str, &str); 22] = [
     ("\u{E768}", "Run", "Выполнить", "!run"),
     ("\u{E74D}", "Recycle Bin", "Корзина", "shell:RecycleBinFolder"),
 ];
-/// The links a new install starts with: File Explorer, Downloads, Documents, Settings, Microsoft Store, Installed
-/// apps, Terminal and Task Manager.
-pub const START_LINKS_DEFAULT: u32 = 0b111_1100_0111;
+/// The links a new install starts with: File Explorer, Settings, Terminal and Task Manager (this fork leaves out Downloads,
+/// Documents, Microsoft Store and Installed apps; they can still be switched on).
+pub const START_LINKS_DEFAULT: u32 = 0b110_0100_0001;
 
 /// The links that are switched on, as places in `START_LINKS`.
 pub fn start_links(mask: u32) -> Vec<usize> {
@@ -1437,7 +1437,7 @@ mod tests {
     #[test]
     fn starts_links_and_recent_apps_are_kept_in_the_settings_file() {
         let on: Vec<&str> = start_links(GLASS_DEFAULT.links).into_iter().map(|i| START_LINKS[i].1).collect();
-        assert_eq!(on, ["File Explorer", "Downloads", "Documents", "Settings", "Microsoft Store", "Installed apps", "Terminal", "Task Manager"]);
+        assert_eq!(on, ["File Explorer", "Settings", "Terminal", "Task Manager"]);
         // a file from before these settings existed has them as a new install does
         let old = parse_glass("liquid=0\nappearance=1\n");
         assert_eq!((old.recent, old.links), (6, START_LINKS_DEFAULT));
