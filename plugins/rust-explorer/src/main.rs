@@ -52,6 +52,9 @@ mod undo; // Ctrl+Z / Ctrl+Y: undo and redo file operations made through this wi
 mod menus;
 mod openwith; // "Open with…": Windows' picker, else our own list of the file type's programs (#667)
 mod appchooser; // the "Choose an app" window of "Open with…": every app that can open the file, a search field, "Browse…" last
+mod hashes; // the checksum algorithms behind one streaming interface (pure, tested without Windows)
+mod checksum; // the Checksum window of a file's menu
+mod sumfiles; // the checksums a file's neighbours (name.sha256, CHECKSUM, SHA256SUMS ...) promise for it
 mod drop_effect;
 mod startup;
 mod navigate;

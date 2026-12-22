@@ -6,6 +6,7 @@ The file manager, Recycle Bin and desktop. `main.rs` holds types, shared state, 
 |---|---|
 | `actions.rs` | open, new, rename, paste, properties and ZIP handling. |
 | `appchooser.rs` | the "Choose an app" window of "Open with…" (#667): search field, every app that can open the file (Windows' handlers + Start menu programs), "Browse…" last. |
+| `checksum.rs` | the Checksum window of a file's menu: a grid of ticks for the algorithms, results in a box to copy; the choice is kept in `%APPDATA%\WinRust\checksum.txt`. |
 | `clipcue.rs` | the cue on files waiting on the clipboard (#681): cut = dimmed icon, copy = outline. |
 | `desk_alpha.rs` | Unified Windows 11-style desktop compositor for rust-explorer --desktop. Replaces LWA_COLORKEY with 32-bit pre |
 | `desk_icons.rs` | High-DPI desktop shell icon extraction (SHIL_LARGE / EXTRALARGE / JUMBO with GDI+ bicubic scaling) and translu |
@@ -15,6 +16,7 @@ The file manager, Recycle Bin and desktop. `main.rs` holds types, shared state, 
 | `edits.rs` | the subclassed edit boxes. |
 | `explorer_pins.rs` | Windows Explorer's pinned Quick access folders, read from its `.automaticDestinations-ms` Jump List (`DestList` stream) so a first run can import them (#1109). |
 | `finding.rs` | search, folder sizes and network drives. |
+| `hashes.rs` | the checksum algorithms (MD5, SHA-1, SHA-256, CRC32 and more) behind one streaming interface: pure, tested. |
 | `handlers.rs` | the big arms of the window procedure |
 | `jobs.rs` | Background file jobs, faster than the shell's: copying (several files at once on SSDs, unbuffered I/O for big |
 | `listing.rs` | reading a folder into rows, sorting and grouping them. |
@@ -29,6 +31,7 @@ The file manager, Recycle Bin and desktop. `main.rs` holds types, shared state, 
 | `recycle.rs` | rust-explorer --bin: the Recycle Bin window. It reads the bin itself ($Recycle.Bin\<user SID>\$I* on every loc |
 | `shellwin.rs` | Makes the file manager findable as a shell window, so `SHOpenFolderAndSelectItems` ("Show in folder" in browse |
 | `startup.rs` | the command line and handing a folder to an open window. |
+| `sumfiles.rs` | the checksums the neighbours of a file promise for it (`name.sha256`, `CHECKSUM`, `SHA256SUMS` …) and how those lists are read: pure, tested. |
 | `ui.rs` | the look of the window: tabs, toolbar, address pill, status line, the themed file list |
 | `undo.rs` | Ctrl+Z / Ctrl+Y: undo and redo file operations made through this window (rename, new folder / file, recycle, paste). |
 | `zipx.rs` | Our own ZIP: CRC-32, inflate, deflate (LZ77 + dynamic Huffman) and the container with ZIP64. No crates. shortc |

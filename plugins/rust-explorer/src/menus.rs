@@ -178,6 +178,9 @@ pub(super) fn open_tab_label() -> &'static str { t!("Открыть в ново�
 
 pub(super) const MENU_CALC_SIZE: u32 = 0x901B;
 pub(super) const MENU_EDIT: u32 = 0x901C;
+pub(super) const MENU_CHECKSUM: u32 = 0x901D;
+
+pub(super) fn checksum_label() -> &'static str { t!("Контрольная сумма…", "Checksum…", ja: "チェックサム…", pt: "Checksum…", zh: "校验和…", es: "Suma de verificación…", de: "Prüfsumme…", fr: "Somme de contrôle…", tr: "Sağlama toplamı…", tw: "雜湊值…", ko: "체크섬…") }
 
 pub(super) fn edit_label() -> &'static str { t!("Изменить", "Edit", ja: "編集", pt: "Editar", zh: "编辑", es: "Editar", de: "Bearbeiten", fr: "Modifier", tr: "Düzenle", tw: "編輯", ko: "편집") }
 
@@ -227,6 +230,7 @@ pub(super) fn quick_menu(h: HWND, paths: &[PathBuf], extra: &[(u32, &str)], at: 
         menu::sep(m);
         reuse(MENU_EXTRACT, "\u{E896}");
         reuse(MENU_ZIP, "\u{E8B7}");
+        reuse(MENU_CHECKSUM, "\u{E73E}");
         let term = if extra.iter().any(|e| e.0 == MENU_TERM) { MENU_TERM } else if winrust_common::is_winpe() { MENU_CMD_ADMIN } else { MENU_CMD };
         reuse(term, "\u{E756}");
         reuse(MENU_CODE, "\u{E943}");
@@ -248,6 +252,7 @@ pub(super) fn item_menu(h: HWND, dir: &Path, paths: &[PathBuf], at: Option<POINT
     ];
     if !desk() && matches!(paths, [p] if p.is_dir()) { extra.insert(0, (MENU_OPEN_TAB, open_tab_label())); }
     if matches!(paths, [p] if p.is_file() && is_batch(p)) { extra.insert(0, (MENU_EDIT, edit_label())); }
+    if matches!(paths, [p] if p.is_file()) { extra.push((MENU_CHECKSUM, checksum_label())); }
     if !paths.is_empty() && code().is_some() && (paths.len() == 1 || paths.iter().all(|p| p.is_file())) {
         extra.insert(1, (MENU_CODE, code_label()));
     }
@@ -303,6 +308,7 @@ pub(super) fn item_menu(h: HWND, dir: &Path, paths: &[PathBuf], at: Option<POINT
         Ok(sh::MenuChoice::Custom(MENU_OPEN)) => for p in paths { unsafe { activate(h, p.clone(), p.is_dir()) } },
         Ok(sh::MenuChoice::Custom(MENU_OPEN_TAB)) => if let [p] = paths { tab_open(p.clone()); },
         Ok(sh::MenuChoice::Custom(MENU_EDIT)) => if let [p] = paths { open_edit(h, p); },
+        Ok(sh::MenuChoice::Custom(MENU_CHECKSUM)) => if let [p] = paths { unsafe { checksum::show(h, p) }; },
         Ok(sh::MenuChoice::Custom(MENU_OPEN_WITH)) => openwith::open_with(h, &paths[0]),
         Ok(sh::MenuChoice::Custom(id @ (MENU_CUT | MENU_COPY))) => if let Err(e) = sh::clip_set(h, paths, id == MENU_CUT) { warn(h, &e.message()) },
         Ok(sh::MenuChoice::Custom(MENU_COPY_PATH)) => if let Err(e) = sh::clip_text(h, &path_text(paths)) { warn(h, &e.message()) },
