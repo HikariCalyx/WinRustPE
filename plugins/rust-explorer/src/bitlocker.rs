@@ -56,10 +56,10 @@ pub(super) fn locked(root: &str) -> bool {
     }
 }
 pub(super) fn unlocked_kind() -> &'static str {
-    t!("Диск, разблокированный BitLocker", "BitLocker unlocked drive", de: "Durch BitLocker entsperrtes Laufwerk", fr: "Lecteur déverrouillé par BitLocker", es: "Unidad desbloqueada por BitLocker", pt: "Unidade desbloqueada pelo BitLocker", ja: "BitLocker でロック解除されたドライブ", zh: "BitLocker 已解锁的驱动器")
+    t!("Диск, разблокированный BitLocker", "BitLocker unlocked drive", de: "Durch BitLocker entsperrtes Laufwerk", fr: "Lecteur déverrouillé par BitLocker", es: "Unidad desbloqueada por BitLocker", pt: "Unidade desbloqueada pelo BitLocker", ja: "BitLocker でロック解除されたドライブ", zh: "BitLocker 已解锁的驱动器", tw: "BitLocker 已解鎖的磁碟機")
 }
 pub(super) fn locked_kind() -> &'static str {
-    t!("Диск, заблокированный BitLocker", "BitLocker locked drive", de: "Durch BitLocker gesperrtes Laufwerk", fr: "Lecteur verrouillé par BitLocker", es: "Unidad bloqueada por BitLocker", pt: "Unidade bloqueada pelo BitLocker", ja: "BitLocker でロックされたドライブ", zh: "BitLocker 已锁定的驱动器")
+    t!("Диск, заблокированный BitLocker", "BitLocker locked drive", de: "Durch BitLocker gesperrtes Laufwerk", fr: "Lecteur verrouillé par BitLocker", es: "Unidad bloqueada por BitLocker", pt: "Unidade bloqueada pelo BitLocker", ja: "BitLocker でロックされたドライブ", zh: "BitLocker 已锁定的驱动器", tw: "BitLocker 已鎖定的磁碟機")
 }
 fn is_elevated() -> bool { unsafe { windows_sys::Win32::UI::Shell::IsUserAnAdmin() != 0 } }
 fn bdeunlock() -> Option<PathBuf> {
@@ -85,7 +85,7 @@ pub(super) fn offer(h: HWND, dir: &Path) -> bool {
             warn(h, &tf!("Не удалось разблокировать диск {}: нужны права администратора и manage-bde.exe.", "Can't unlock drive {}: it needs administrator rights and manage-bde.exe.",
                 de: "Laufwerk {} kann nicht entsperrt werden: Administratorrechte und manage-bde.exe sind nötig.", fr: "Impossible de déverrouiller le lecteur {} : droits d’administrateur et manage-bde.exe requis.",
                 es: "No se puede desbloquear la unidad {}: se necesitan permisos de administrador y manage-bde.exe.", pt: "Não é possível desbloquear a unidade {}: são necessários direitos de administrador e manage-bde.exe.",
-                ja: "ドライブ {} のロックを解除できません。管理者権限と manage-bde.exe が必要です。", zh: "无法解锁驱动器 {}：需要管理员权限和 manage-bde.exe。", letter));
+                ja: "ドライブ {} のロックを解除できません。管理者権限と manage-bde.exe が必要です。", zh: "无法解锁驱动器 {}：需要管理员权限和 manage-bde.exe。", tw: "無法解鎖磁碟機 {}：需要系統管理員權限和 manage-bde.exe。", letter));
         }
         return true;
     }
@@ -107,7 +107,7 @@ pub(super) fn done(h: HWND, result: (PathBuf, Result<(), String>)) {
         load(h, root);
     } else if let Err(e) = r {
         warn(h, &tf!("Не удалось разблокировать диск: {}", "Couldn't unlock the drive: {}", de: "Das Laufwerk konnte nicht entsperrt werden: {}", fr: "Impossible de déverrouiller le lecteur : {}",
-            es: "No se pudo desbloquear la unidad: {}", pt: "Não foi possível desbloquear a unidade: {}", ja: "ドライブのロックを解除できませんでした: {}", zh: "无法解锁驱动器: {}", e));
+            es: "No se pudo desbloquear la unidad: {}", pt: "Não foi possível desbloquear a unidade: {}", ja: "ドライブのロックを解除できませんでした: {}", zh: "无法解锁驱动器: {}", tw: "無法解鎖磁碟機: {}", e));
     }
 }
 fn system32(exe: &str) -> PathBuf { PathBuf::from(env::var_os("SystemRoot").unwrap_or_else(|| r"C:\Windows".into())).join("System32").join(exe) }
@@ -432,16 +432,16 @@ unsafe extern "system" fn dlg_proc(d: HWND, m: u32, wp: usize, lp: isize) -> isi
                 Mode::Password => tf!("Диск {} заблокирован BitLocker. Введите пароль.", "Drive {} is locked by BitLocker. Enter its password.",
                     de: "Laufwerk {} ist durch BitLocker gesperrt. Kennwort eingeben.", fr: "Le lecteur {} est verrouillé par BitLocker. Saisissez le mot de passe.",
                     es: "La unidad {} está bloqueada por BitLocker. Escriba la contraseña.", pt: "A unidade {} está bloqueada pelo BitLocker. Digite a senha.",
-                    ja: "ドライブ {} は BitLocker でロックされています。パスワードを入力してください。", zh: "驱动器 {} 已由 BitLocker 锁定。请输入密码。", st.letter),
+                    ja: "ドライブ {} は BitLocker でロックされています。パスワードを入力してください。", zh: "驱动器 {} 已由 BitLocker 锁定。请输入密码。", tw: "磁碟機 {} 已由 BitLocker 鎖定。請輸入密碼。", st.letter),
                 Mode::Recovery => tf!("Диск {} заблокирован BitLocker. Введите 48-значный ключ восстановления.", "Drive {} is locked by BitLocker. Enter the 48-digit recovery key.",
                     de: "Laufwerk {} ist durch BitLocker gesperrt. 48-stelligen Wiederherstellungsschlüssel eingeben.", fr: "Le lecteur {} est verrouillé par BitLocker. Saisissez la clé de récupération à 48 chiffres.",
                     es: "La unidad {} está bloqueada por BitLocker. Escriba la clave de recuperación de 48 dígitos.", pt: "A unidade {} está bloqueada pelo BitLocker. Digite a chave de recuperação de 48 dígitos.",
-                    ja: "ドライブ {} は BitLocker でロックされています。48 桁の回復キーを入力してください。", zh: "驱动器 {} 已由 BitLocker 锁定。请输入 48 位恢复密钥。", st.letter),
+                    ja: "ドライブ {} は BitLocker でロックされています。48 桁の回復キーを入力してください。", zh: "驱动器 {} 已由 BitLocker 锁定。请输入 48 位恢复密钥。", tw: "磁碟機 {} 已由 BitLocker 鎖定。請輸入 48 位數復原金鑰。", st.letter),
             };
             SetDlgItemTextW(d, ID_PROMPT, w(&text).as_ptr());
             if st.mode == Mode::Recovery && !st.prot.recovery.is_empty() {
                 let id = tf!("Идентификатор ключа восстановления: {}", "Recovery key ID: {}", de: "Wiederherstellungsschlüssel-ID: {}", fr: "ID de la clé de récupération : {}", es: "Id. de la clave de recuperación: {}",
-                    pt: "ID da chave de recuperação: {}", ja: "回復キー ID: {}", zh: "恢复密钥 ID: {}", st.prot.recovery.join(", "));
+                    pt: "ID da chave de recuperação: {}", ja: "回復キー ID: {}", zh: "恢复密钥 ID: {}", tw: "復原金鑰 ID: {}", st.prot.recovery.join(", "));
                 SetDlgItemTextW(d, ID_KEYID, w(&id).as_ptr());
             }
             if st.mode == Mode::Recovery { EnableWindow(GetDlgItem(d, 1), 0); } // until all 48 digits are in
@@ -461,7 +461,7 @@ unsafe extern "system" fn dlg_proc(d: HWND, m: u32, wp: usize, lp: isize) -> isi
                             let msg = t!("Ключ восстановления состоит из 48 цифр (восемь групп по шесть).", "A recovery key has 48 digits (eight groups of six).",
                                 de: "Ein Wiederherstellungsschlüssel hat 48 Ziffern (acht Gruppen zu sechs).", fr: "Une clé de récupération comporte 48 chiffres (huit groupes de six).",
                                 es: "Una clave de recuperación tiene 48 dígitos (ocho grupos de seis).", pt: "Uma chave de recuperação tem 48 dígitos (oito grupos de seis).",
-                                ja: "回復キーは 48 桁（6 桁 × 8 グループ）です。", zh: "恢复密钥为 48 位数字（8 组，每组 6 位）。");
+                                ja: "回復キーは 48 桁（6 桁 × 8 グループ）です。", zh: "恢复密钥为 48 位数字（8 组，每组 6 位）。", tw: "復原金鑰為 48 位數字（8 組，每組 6 位）。");
                             MessageBoxW(d, w(msg).as_ptr(), w("BitLocker").as_ptr(), MB_ICONWARNING);
                             SetFocus(GetDlgItem(d, ID_SECRET));
                             return 1;
@@ -629,28 +629,28 @@ fn template(mode: Mode, switch: bool) -> Vec<u32> {
     if mode == Mode::Recovery {
         let hint = tf!("Ключ восстановления BitLocker можно найти на {} .", "You may find your BitLocker Recovery Key on {} .", de: "Ihren BitLocker-Wiederherstellungsschlüssel finden Sie unter {} .",
             fr: "Vous pouvez trouver votre clé de récupération BitLocker sur {} .", es: "Puede encontrar su clave de recuperación de BitLocker en {} .", pt: "Você pode encontrar sua chave de recuperação do BitLocker em {} .",
-            ja: "BitLocker 回復キーは {} で確認できます。", zh: "您可以在 {} 找到 BitLocker 恢复密钥。", RECOVERY_URL);
+            ja: "BitLocker 回復キーは {} で確認できます。", zh: "您可以在 {} 找到 BitLocker 恢复密钥。", tw: "您可以在 {} 找到 BitLocker 復原金鑰。", RECOVERY_URL);
         items.push(item(0, CLASS_STATIC, &hint, [10, y, 150, 20], ID_HELP));
         items.push(item(WS_TABSTOP, CLASS_BUTTON, "QR", [166, y, 44, 14], ID_QR));
         y += 26;
     }
     if switch {
         let label = if mode == Mode::Password {
-            t!("Ввести ключ восстановления", "Use recovery key", de: "Wiederherstellungsschlüssel verwenden", fr: "Utiliser la clé de récupération", es: "Usar la clave de recuperación", pt: "Usar a chave de recuperação", ja: "回復キーを使用", zh: "使用恢复密钥")
+            t!("Ввести ключ восстановления", "Use recovery key", de: "Wiederherstellungsschlüssel verwenden", fr: "Utiliser la clé de récupération", es: "Usar la clave de recuperación", pt: "Usar a chave de recuperação", ja: "回復キーを使用", zh: "使用恢复密钥", tw: "使用復原金鑰")
         } else {
-            t!("Ввести пароль", "Use password", de: "Kennwort verwenden", fr: "Utiliser le mot de passe", es: "Usar la contraseña", pt: "Usar a senha", ja: "パスワードを使用", zh: "使用密码")
+            t!("Ввести пароль", "Use password", de: "Kennwort verwenden", fr: "Utiliser le mot de passe", es: "Usar la contraseña", pt: "Usar a senha", ja: "パスワードを使用", zh: "使用密码", tw: "使用密碼")
         };
         items.push(item(WS_TABSTOP, CLASS_BUTTON, label, [10, y, 130, 14], ID_SWITCH));
         y += 22;
     }
-    items.push(item(WS_TABSTOP | BS_DEFPUSHBUTTON, CLASS_BUTTON, t!("Разблокировать", "Unlock", de: "Entsperren", fr: "Déverrouiller", es: "Desbloquear", pt: "Desbloquear", ja: "ロック解除", zh: "解锁"), [100, y, 52, 16], 1));
-    items.push(item(WS_TABSTOP, CLASS_BUTTON, t!("Отмена", "Cancel", de: "Abbrechen", fr: "Annuler", es: "Cancelar", pt: "Cancelar", ja: "キャンセル", zh: "取消"), [158, y, 52, 16], 2));
+    items.push(item(WS_TABSTOP | BS_DEFPUSHBUTTON, CLASS_BUTTON, t!("Разблокировать", "Unlock", de: "Entsperren", fr: "Déverrouiller", es: "Desbloquear", pt: "Desbloquear", ja: "ロック解除", zh: "解锁", tw: "解鎖"), [100, y, 52, 16], 1));
+    items.push(item(WS_TABSTOP, CLASS_BUTTON, t!("Отмена", "Cancel", de: "Abbrechen", fr: "Annuler", es: "Cancelar", pt: "Cancelar", ja: "キャンセル", zh: "取消", tw: "取消"), [158, y, 52, 16], 2));
     build("BitLocker", [220, y + 24], &items)
 }/// The QR box: the code is painted by qr_proc in the upper part, a line of text and OK below.
 fn qr_template() -> Vec<u32> {
     let caption = tf!("Наведите камеру телефона, чтобы открыть {}", "Scan with your phone to open {}", de: "Mit dem Handy scannen, um {} zu öffnen", fr: "Scannez avec votre téléphone pour ouvrir {}",
-        es: "Escanee con su teléfono para abrir {}", pt: "Escaneie com o telefone para abrir {}", ja: "スマートフォンでスキャンして {} を開く", zh: "用手机扫描以打开 {}", RECOVERY_URL);
-    build(t!("Ключ восстановления", "Recovery key", de: "Wiederherstellungsschlüssel", fr: "Clé de récupération", es: "Clave de recuperación", pt: "Chave de recuperação", ja: "回復キー", zh: "恢复密钥"), [150, 190], &[
+        es: "Escanee con su teléfono para abrir {}", pt: "Escaneie com o telefone para abrir {}", ja: "スマートフォンでスキャンして {} を開く", zh: "用手机扫描以打开 {}", tw: "用手機掃描以開啟 {}", RECOVERY_URL);
+    build(t!("Ключ восстановления", "Recovery key", de: "Wiederherstellungsschlüssel", fr: "Clé de récupération", es: "Clave de recuperación", pt: "Chave de recuperação", ja: "回復キー", zh: "恢复密钥", tw: "復原金鑰"), [150, 190], &[
         item(0, CLASS_STATIC, &caption, [10, 142, 130, 24], 105),
         item(WS_TABSTOP | BS_DEFPUSHBUTTON, CLASS_BUTTON, "OK", [49, 170, 52, 14], 1),
     ])
